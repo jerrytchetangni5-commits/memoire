@@ -181,6 +181,6 @@ class PaiementController extends Controller
 
     private function refus(string $message): RedirectResponse
     {
-        return back()->withErrors(['transaction_id' => $message]);
+        return back()->withInput()->withErrors(['transaction_id' => $message]);
     }
 }

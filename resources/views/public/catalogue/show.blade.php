@@ -169,7 +169,7 @@
                         <input type="hidden" id="transaction_id_widget" name="transaction_id">
                     </form>
 
-                    <details class="mt-6 border-t border-slate-300 pt-4" {{ $errors->has('code') ? 'open' : '' }}>
+                    <details class="mt-6 border-t border-slate-300 pt-4" {{ $errors->has('code') || $errors->has('transaction_id') ? 'open' : '' }}>
                         <summary class="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[color:var(--color-primary)] underline underline-offset-2">
                             J’ai déjà payé
                         </summary>
@@ -208,8 +208,10 @@
                                     pattern="[0-9]+"
                                     autocomplete="off"
                                     spellcheck="false"
+                                    value="{{ old('transaction_id') }}"
                                     required
-                                    aria-describedby="aide-numero-recu"
+                                    aria-describedby="aide-numero-recu{{ $errors->has('transaction_id') ? ' erreur-transaction' : '' }}"
+                                    @error('transaction_id') aria-invalid="true" @enderror
                                     class="{{ $champ }} font-mono"
                                 >
                                 <p id="aide-numero-recu" class="text-sm text-slate-600">

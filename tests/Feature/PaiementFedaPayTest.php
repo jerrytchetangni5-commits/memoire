@@ -132,11 +132,15 @@ class PaiementFedaPayTest extends TestCase
     {
         $memoire = $this->createMemoire();
 
-        $this->from(route('public.catalogue.show', $memoire))
+        $this->followingRedirects()
+            ->from(route('public.catalogue.show', $memoire))
             ->post(route('public.paiement.store', $memoire), ['transaction_id' => 'FEDAR-552573'])
-            ->assertSessionHasErrors([
-                'transaction_id' => 'Le numéro du reçu FedaPay doit contenir uniquement des chiffres.',
-            ]);
+            ->assertOk()
+            ->assertSee('Le numéro du reçu FedaPay doit contenir uniquement des chiffres.')
+            ->assertSee('<details class="mt-6 border-t border-slate-300 pt-4" open>', false)
+            ->assertSee('value="FEDAR-552573"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('aria-describedby="aide-numero-recu erreur-transaction"', false);
 
         Http::assertNothingSent();
     }
@@ -156,9 +160,12 @@ class PaiementFedaPayTest extends TestCase
             ]),
         ]);
 
-        $this->from(route('public.catalogue.show', $memoire))
+        $this->followingRedirects()
+            ->from(route('public.catalogue.show', $memoire))
             ->post(route('public.paiement.store', $memoire), ['transaction_id' => '13579'])
-            ->assertSessionHasErrors('transaction_id');
+            ->assertOk()
+            ->assertSee('<details class="mt-6 border-t border-slate-300 pt-4" open>', false)
+            ->assertSee('value="13579"', false);
         $this->assertDatabaseCount('paiements', 0);
 
         Http::fake([
