@@ -50,7 +50,7 @@ class UtilisateurController extends Controller
     {
         $role = $request->input('role');
         $isStudent = $role === 'etudiant';
-        $requiresFiliere = in_array($role, ['etudiant', 'responsable'], true);
+        $requiresFiliere = $isStudent;
         $requiresPassword = in_array($role, ['admin', 'responsable'], true);
 
         $validated = $request->validate([

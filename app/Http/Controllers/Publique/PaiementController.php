@@ -6,8 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Memoire;
 use App\Models\Paiement;
 use App\Services\AccesMemoireService;
-use App\Services\KkiapayService;
+use App\Services\FedaPayService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,51 +19,74 @@ class PaiementController extends Controller
 {
     public function __construct(
         private readonly AccesMemoireService $acces,
-        private readonly KkiapayService $kkiapay,
+        private readonly FedaPayService $fedapay,
     ) {}
 
     /**
-     * Reçoit la référence de transaction renvoyée par le widget, la VÉRIFIE auprès de Kkiapay côté serveur,
-     * puis délivre un jeton si (et seulement si) la transaction est réussie et suffisante.
-     * Rien de ce qui vient du navigateur n'est cru sur parole, sauf la référence elle-même.
+     * Crée une transaction dont le montant et le mémoire sont fixés côté serveur.
+     */
+    public function initialiser(Memoire $memoire): JsonResponse
+    {
+        abort_unless($this->acces->estPublic($memoire), 404);
+
+        try {
+            return response()->json([
+                'transaction_id' => $this->fedapay->creerTransaction($memoire),
+            ]);
+        } catch (RuntimeException $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Le paiement ne peut pas être préparé pour le moment. Réessayez dans quelques instants.',
+            ], 503);
+        }
+    }
+
+    /**
+     * Vérifie la transaction auprès de FedaPay avant de délivrer un jeton d'accès.
      */
     public function store(Request $request, Memoire $memoire): RedirectResponse
     {
         abort_unless($this->acces->estPublic($memoire), 404);
 
         $validated = $request->validate([
-            'transaction_id' => ['required', 'string', 'max:100', 'regex:/^[\w\-]+$/'],
+            'transaction_id' => ['required', 'string', 'max:100', 'regex:/^\d+$/'],
         ]);
 
         $transactionId = $validated['transaction_id'];
         $prix = (int) config('memoires.prix_acces');
 
         // Une transaction ne sert qu'une fois, pour un seul mémoire
-        $existant = Paiement::where('kkiapay_transaction_id', $transactionId)->first();
+        $existant = Paiement::where('prestataire', 'fedapay')
+            ->where('transaction_id', $transactionId)
+            ->first();
         if ($existant && $existant->statut === Paiement::REUSSI) {
             return $this->refus('Cette transaction a déjà été utilisée. Saisissez votre code d’accès pour ouvrir le mémoire.');
         }
 
         try {
-            $resultat = $this->kkiapay->verifierTransaction($transactionId);
+            $resultat = $this->fedapay->verifierTransaction($transactionId);
         } catch (RuntimeException $e) {
             report($e);
 
             return $this->refus('Le paiement n’a pas pu être confirmé pour le moment. Réessayez dans quelques instants.');
         }
 
-        // La réponse doit concerner bien la transaction demandée
-        if ($resultat['transaction_id'] !== null && $resultat['transaction_id'] !== $transactionId) {
+        if ($resultat['transaction_id'] !== $transactionId) {
             return $this->refus('La confirmation du paiement ne correspond pas à la transaction envoyée.');
         }
 
-        $succes = $resultat['statut'] === 'SUCCESS';
+        if ($resultat['memoire_id'] !== (string) $memoire->id || $resultat['devise'] !== config('services.fedapay.currency')) {
+            return $this->refus('Cette transaction n’a pas été créée pour ce mémoire ou dans la devise attendue.');
+        }
+
+        $succes = in_array($resultat['statut'], ['approved', 'transferred'], true);
 
         if ($succes && $resultat['montant'] >= $prix) {
             return $this->delivrerAcces($request, $memoire, $transactionId, $resultat['montant']);
         }
 
-        if ($resultat['statut'] === 'FAILED' || $succes) {
+        if (in_array($resultat['statut'], ['declined', 'canceled', 'failed'], true) || $succes) {
             // Échec, ou paiement réussi mais montant insuffisant : on garde la trace, sans donner accès
             $this->enregistrerEchec($memoire, $transactionId, $resultat['montant']);
 
@@ -72,7 +96,7 @@ class PaiementController extends Controller
         }
 
         // PENDING, TRANSACTION_NOT_FOUND, statut inconnu… : aucun accès, aucune trace d'échec définitive
-        return $this->refus('Kkiapay ne confirme pas ce paiement. S’il vient d’être effectué, patientez quelques minutes puis saisissez sa référence ci-dessous.');
+        return $this->refus('FedaPay ne confirme pas ce paiement. S’il vient d’être effectué, patientez quelques minutes puis saisissez sa référence ci-dessous.');
     }
 
     // Saisie d'un code d'accès déjà obtenu (autre appareil, session expirée…)
@@ -100,7 +124,10 @@ class PaiementController extends Controller
     {
         try {
             $jeton = DB::transaction(function () use ($memoire, $transactionId, $montant) {
-                $paiement = Paiement::where('kkiapay_transaction_id', $transactionId)->lockForUpdate()->first();
+                $paiement = Paiement::where('prestataire', 'fedapay')
+                    ->where('transaction_id', $transactionId)
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($paiement && $paiement->statut === Paiement::REUSSI) {
                     return null; // une requête concurrente a déjà délivré le jeton
@@ -108,7 +135,10 @@ class PaiementController extends Controller
 
                 $jeton = $this->acces->genererJeton();
 
-                $paiement ??= new Paiement(['kkiapay_transaction_id' => $transactionId]);
+                $paiement ??= new Paiement([
+                    'prestataire' => 'fedapay',
+                    'transaction_id' => $transactionId,
+                ]);
                 $paiement->fill([
                     'memoire_id' => $memoire->id,
                     'montant' => $montant,
@@ -138,7 +168,7 @@ class PaiementController extends Controller
     {
         try {
             Paiement::firstOrCreate(
-                ['kkiapay_transaction_id' => $transactionId],
+                ['prestataire' => 'fedapay', 'transaction_id' => $transactionId],
                 ['memoire_id' => $memoire->id, 'montant' => $montant, 'statut' => Paiement::ECHOUE, 'jeton_hash' => null],
             );
         } catch (UniqueConstraintViolationException) {

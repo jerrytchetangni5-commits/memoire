@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApplicationSetting;
 use App\Models\Memoire;
 use App\Models\User;
 use App\Notifications\MemoireRejeteNotification;
@@ -13,22 +14,12 @@ class MemoireValidationService
 {
     public function authorizeQueue(User $actor): void
     {
-        abort_if(
-            $actor->role === 'responsable' && ! $actor->filiere_id,
-            403,
-            'Votre compte responsable n’est associé à aucune filière.'
-        );
+        abort_unless($actor->role === 'responsable', 403, 'Seul le responsable de la bibliothèque peut valider les mémoires.');
     }
 
     public function authorizeMemoire(User $actor, Memoire $memoire): void
     {
         $this->authorizeQueue($actor);
-
-        abort_if(
-            $actor->role === 'responsable' && (int) $memoire->filiere_id !== (int) $actor->filiere_id,
-            403,
-            'Ce mémoire ne relève pas de votre filière.'
-        );
     }
 
     public function marquerEnVerification(User $actor, Memoire $memoire): Memoire
@@ -53,7 +44,10 @@ class MemoireValidationService
     public function valider(User $actor, Memoire $memoire): Memoire
     {
         $memoire = $this->decider($actor, $memoire, 'valide');
-        $memoire->etudiant->notify(new MemoireValideNotification($memoire));
+
+        if ($memoire->etudiant) {
+            $memoire->etudiant->notify(new MemoireValideNotification($memoire));
+        }
 
         return $memoire;
     }
@@ -61,7 +55,10 @@ class MemoireValidationService
     public function rejeter(User $actor, Memoire $memoire, string $motif): Memoire
     {
         $memoire = $this->decider($actor, $memoire, 'rejete', $motif);
-        $memoire->etudiant->notify(new MemoireRejeteNotification($memoire));
+
+        if ($memoire->etudiant) {
+            $memoire->etudiant->notify(new MemoireRejeteNotification($memoire));
+        }
 
         return $memoire;
     }
@@ -79,12 +76,20 @@ class MemoireValidationService
                 ]);
             }
 
+            $dateValidation = now();
+            $dateEmbargo = null;
+
+            if ($statut === 'valide') {
+                $embargoDays = ApplicationSetting::current()->embargo_duration_days;
+                $dateEmbargo = $dateValidation->copy()->addDays($embargoDays);
+            }
+
             $memoire->update([
                 'statut' => $statut,
                 'motif_rejet' => $motif,
                 'valide_par' => $actor->id,
-                'date_validation' => now(),
-                'date_embargo' => $statut === 'valide' ? now()->addDay() : null,
+                'date_validation' => $dateValidation,
+                'date_embargo' => $dateEmbargo,
             ]);
 
             return $memoire;

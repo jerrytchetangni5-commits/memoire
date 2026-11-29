@@ -49,7 +49,8 @@ class LectureProgressTest extends TestCase
         $acces = app(AccesMemoireService::class);
         $paiement = Paiement::create([
             'memoire_id' => $memoire->id,
-            'kkiapay_transaction_id' => 'transaction-progress-test',
+            'prestataire' => 'fedapay',
+            'transaction_id' => 'transaction-progress-test',
             'montant' => 500,
             'statut' => Paiement::REUSSI,
             'jeton_hash' => $acces->hacher($code),

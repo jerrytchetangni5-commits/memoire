@@ -14,7 +14,7 @@
                 <p class="admin-banner-kicker"><i class="bi bi-clipboard2-check"></i> EXAMEN DU DOSSIER</p>
                 <p class="admin-banner-description">Comparez les informations en ligne avec l’exemplaire reçu à l’école.</p>
             </div>
-            <a class="admin-secondary-link" href="{{ route('admin.validations.index') }}">
+            <a class="admin-secondary-link" href="{{ route('responsable.validations.index') }}">
                 <i class="bi bi-arrow-left"></i> Retour à la file
             </a>
         </section>
@@ -54,7 +54,7 @@
 
                         <a
                             class="admin-secondary-link admin-pdf-link"
-                            href="{{ route('admin.validations.fichier', $memoire) }}"
+                            href="{{ route('responsable.validations.fichier', $memoire) }}"
                             target="_blank"
                             rel="noopener"
                         >
@@ -65,18 +65,18 @@
                 </section>
             </div>
 
-            <aside class="admin-review-side-column" aria-label="Actions et dossier étudiant">
+            <aside class="admin-review-side-column" aria-label="Actions et dossier du déposant">
                 <section class="admin-panel admin-student-panel">
                     <header class="admin-panel-heading">
                         <div>
-                            <p class="admin-panel-kicker">AUTEUR</p>
-                            <h2>Dossier étudiant</h2>
+                            <p class="admin-panel-kicker">DÉPOSANT</p>
+                            <h2>Dossier du déposant</h2>
                         </div>
                         <span class="admin-panel-icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
                     </header>
                     <div class="admin-panel-body">
                         <dl class="admin-student-details">
-                            <dt>Étudiant</dt>
+                            <dt>Déposant</dt>
                             <dd>{{ $memoire->etudiant->name }}</dd>
                             <dt>Matricule</dt>
                             <dd>{{ $memoire->etudiant->matricule ?? '—' }}</dd>
@@ -96,7 +96,7 @@
                     <form
                         class="admin-panel admin-review-action admin-review-start"
                         method="POST"
-                        action="{{ route('admin.validations.en-verification', $memoire) }}"
+                        action="{{ route('responsable.validations.en-verification', $memoire) }}"
                     >
                         @csrf
                         @method('PATCH')
@@ -112,7 +112,7 @@
                 <form
                     class="admin-panel admin-review-action admin-review-approve"
                     method="POST"
-                    action="{{ route('admin.validations.valider', $memoire) }}"
+                    action="{{ route('responsable.validations.valider', $memoire) }}"
                     onsubmit="return confirm('Valider et publier ce mémoire ?')"
                 >
                     @csrf
@@ -128,7 +128,7 @@
                 <form
                     class="admin-panel admin-review-action admin-review-reject"
                     method="POST"
-                    action="{{ route('admin.validations.rejeter', $memoire) }}"
+                    action="{{ route('responsable.validations.rejeter', $memoire) }}"
                     onsubmit="return confirm('Rejeter ce mémoire et transmettre le motif à l’étudiant ?')"
                 >
                     @csrf

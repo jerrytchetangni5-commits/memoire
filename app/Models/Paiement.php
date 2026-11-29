@@ -14,7 +14,8 @@ class Paiement extends Model
 
     protected $fillable = [
         'memoire_id',
-        'kkiapay_transaction_id',
+        'prestataire',
+        'transaction_id',
         'montant',
         'statut',
         'jeton_hash',

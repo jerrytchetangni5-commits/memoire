@@ -14,8 +14,11 @@ return new class extends Migration
             $table->text('resume');
             $table->string('mots_cles', 255)->nullable();
             $table->string('encadreur', 150)->nullable();
+            $table->string('auteur_nom', 100)->nullable();
+            $table->string('auteur_prenom', 100)->nullable();
+            $table->string('autres_auteurs', 255)->nullable();
 
-            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
             $table->foreignId('filiere_id')->constrained('filieres')->restrictOnDelete();
             $table->foreignId('annee_academique_id')->constrained('annees_academiques')->restrictOnDelete();
 

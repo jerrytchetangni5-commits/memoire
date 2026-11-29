@@ -6,23 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\AnneeAcademique;
 use App\Models\Filiere;
 use App\Models\Memoire;
-use App\Notifications\MemoireRejeteNotification;
 use App\Services\AccesMemoireService;
 use App\Services\LectureProgressService;
-use App\Services\SimilariteService;
+use App\Services\MemoireDepotService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DepotController extends Controller
 {
-    // Seuil de rejet automatique, identique à celui de l'API MemoireController
-    private const SEUIL_SIMILARITE = 20;
-
     public function __construct(
-        private readonly SimilariteService $similarite,
+        private readonly MemoireDepotService $depot,
         private readonly AccesMemoireService $acces,
         private readonly LectureProgressService $progression,
     ) {}
@@ -69,37 +64,14 @@ class DepotController extends Controller
             'telechargement_autorise' => ['sometimes', 'boolean'],
         ]);
 
-        $path = $request->file('fichier')->store('memoires', 'local');
-
-        $correspondance = $this->similarite->meilleureCorrespondance(
-            $validated['titre'],
-            $validated['resume'],
-            (int) $validated['annee_academique_id']
+        $memoire = $this->depot->deposer(
+            $user,
+            $validated,
+            $request->file('fichier'),
+            $request->boolean('telechargement_autorise')
         );
 
-        $seuilDepasse = ($correspondance['score'] ?? 0) > self::SEUIL_SIMILARITE;
-
-        $memoire = Memoire::create([
-            ...Arr::except($validated, ['fichier']),
-            'fichier' => $path,
-            'user_id' => $user->id,
-            'telechargement_autorise' => $request->boolean('telechargement_autorise'),
-            'similarite_score' => $correspondance['score'] ?? null,
-            'memoire_similaire_id' => $correspondance['memoire_id'] ?? null,
-            'statut' => $seuilDepasse ? 'rejete' : 'soumis',
-            'motif_rejet' => $seuilDepasse
-                ? sprintf(
-                    'Rejet automatique : %.2f%% de similarité détectée avec le mémoire #%d.',
-                    $correspondance['score'],
-                    $correspondance['memoire_id']
-                )
-                : null,
-            'date_validation' => $seuilDepasse ? now() : null,
-        ]);
-
-        if ($seuilDepasse) {
-            $user->notify(new MemoireRejeteNotification($memoire));
-
+        if ($memoire->statut === 'rejete') {
             return redirect()->route('etudiant.depots.show', $memoire)
                 ->with('avertissement', 'Mémoire rejeté automatiquement : similarité excessive avec un dépôt existant.');
         }

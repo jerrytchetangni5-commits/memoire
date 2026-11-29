@@ -1,7 +1,10 @@
 @extends('layouts.etudiant')
 
 @php
-    $auteur = trim(($memoire->auteur_prenom ?: $memoire->etudiant->prenom ?? '').' '.($memoire->auteur_nom ?: $memoire->etudiant->nom ?? ''));
+    $etudiant = $memoire->etudiant;
+    $prenomAuteur = $memoire->auteur_prenom ?: ($etudiant?->prenom ?? '');
+    $nomAuteur = $memoire->auteur_nom ?: ($etudiant?->nom ?? '');
+    $auteur = trim($prenomAuteur.' '.$nomAuteur);
     $autres = trim((string) $memoire->autres_auteurs, " ,;");
     $motsCles = collect(preg_split('/[,;]+/', (string) $memoire->mots_cles))->map(fn ($m) => trim($m))->filter()->values();
     $nbLectures = (int) $memoire->lectures_count;
@@ -126,7 +129,7 @@
                     />
                 </section>
             @else
-                {{-- Visiteur sans accès : paiement Kkiapay --}}
+                {{-- Visiteur sans accès : paiement FedaPay --}}
                 <section aria-labelledby="titre-acces" class="rounded-xl border border-slate-300 bg-white p-5 sm:p-6">
                     <h2 id="titre-acces" class="font-heading text-2xl font-semibold">Lire et télécharger ce mémoire</h2>
                     <p class="mt-2 max-w-prose text-slate-700">
@@ -206,7 +209,7 @@
                                     aria-describedby="aide-reference"
                                     class="{{ $champ }} font-mono"
                                 >
-                                <p id="aide-reference" class="text-sm text-slate-600">Référence de transaction reçue de Kkiapay après le paiement.</p>
+                                <p id="aide-reference" class="text-sm text-slate-600">Référence de transaction reçue de FedaPay après le paiement.</p>
                                 <button type="submit" data-loading="Vérification…" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-slate-500 bg-white px-5 text-base font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
                                     Vérifier mon paiement
                                 </button>
@@ -226,34 +229,55 @@
 
 @if (! $acces)
     @push('scripts')
-        <script src="https://cdn.kkiapay.me/k.js"></script>
+        <script src="https://cdn.fedapay.com/checkout.js?v=1.1.7"></script>
         <script>
             (function () {
                 var bouton = document.getElementById('btn-payer');
                 var erreur = document.getElementById('erreur-widget');
                 if (!bouton) { return; }
 
-                bouton.addEventListener('click', function () {
-                    if (typeof openKkiapayWidget !== 'function') {
+                bouton.addEventListener('click', async function () {
+                    if (typeof FedaPay === 'undefined' || typeof FedaPay.init !== 'function') {
                         erreur.hidden = false;
                         return;
                     }
-                    // Seule la clé PUBLIQUE est exposée ici. La confirmation du paiement est faite par le serveur.
-                    openKkiapayWidget({
-                        amount: {{ $prix }},
-                        key: @json($kkiapay['cle']),
-                        sandbox: @json($kkiapay['sandbox']),
-                        position: 'center',
-                        theme: '#1e3a5f'
-                    });
-                });
 
-                if (typeof addSuccessListener === 'function') {
-                    addSuccessListener(function (reponse) {
-                        document.getElementById('transaction_id_widget').value = reponse.transactionId;
-                        document.getElementById('formulaire-paiement').submit();
-                    });
-                }
+                    bouton.disabled = true;
+                    erreur.hidden = true;
+
+                    try {
+                        var reponse = await fetch(@json(route('public.paiement.transaction', $memoire)), {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('#formulaire-paiement input[name="_token"]').value
+                            }
+                        });
+                        var donnees = await reponse.json();
+
+                        if (!reponse.ok || !donnees.transaction_id) {
+                            throw new Error(donnees.message || 'Le paiement ne peut pas être préparé pour le moment.');
+                        }
+
+                        var widget = FedaPay.init({
+                            public_key: @json($fedapay['cle']),
+                            environment: @json($fedapay['sandbox'] ? 'sandbox' : 'live'),
+                            transaction: { id: donnees.transaction_id },
+                            onComplete: function (reason, transaction) {
+                                if (reason === FedaPay.CHECKOUT_COMPLETED && transaction && /^\d+$/.test(String(transaction.id))) {
+                                    document.getElementById('transaction_id_widget').value = transaction.id;
+                                    document.getElementById('formulaire-paiement').submit();
+                                }
+                            }
+                        });
+                        widget.open();
+                    } catch (e) {
+                        erreur.textContent = e.message || 'Le paiement ne peut pas être préparé pour le moment.';
+                        erreur.hidden = false;
+                    } finally {
+                        bouton.disabled = false;
+                    }
+                });
             })();
         </script>
     @endpush

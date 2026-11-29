@@ -18,36 +18,41 @@ class AdminValidationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_validation_queue_lists_only_waiting_memoires_and_can_filter_by_status(): void
+    public function test_admin_cannot_access_or_process_any_validation(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'actif' => true]);
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $student = $this->createStudent($filiere);
         $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
 
-        $soumis = $this->createMemoire($student, $filiere, $annee, 'soumis', 'Dossier soumis');
-        $this->createMemoire($student, $filiere, $annee, 'en_verification', 'Dossier en cours');
-        $this->createMemoire($student, $filiere, $annee, 'valide', 'Dossier déjà validé');
+        Storage::fake('local');
+        Storage::disk('local')->put('memoires/test.pdf', '%PDF-1.4 test');
+        $memoire = $this->createMemoire($student, $filiere, $annee, 'soumis', 'Dossier soumis');
 
         $this->actingAs($admin)
-            ->get(route('admin.validations.index'))
-            ->assertOk()
-            ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 2)
-            ->assertSeeText('Dossier soumis')
-            ->assertDontSeeText('Dossier déjà validé');
+            ->get(route('responsable.validations.index'))
+            ->assertForbidden();
 
-        $this->get(route('admin.validations.index', ['statut' => 'soumis']))
-            ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 1)
-            ->assertSeeText($soumis->titre);
+        $this->get(route('responsable.validations.show', $memoire))->assertForbidden();
+        $this->get(route('responsable.validations.fichier', $memoire))->assertForbidden();
+        $this->patch(route('responsable.validations.en-verification', $memoire))->assertForbidden();
+        $this->patch(route('responsable.validations.valider', $memoire))->assertForbidden();
+        $this->patch(route('responsable.validations.rejeter', $memoire), [
+            'motif_rejet' => 'Motif de test',
+        ])->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/validation/memoires')->assertForbidden();
+        $this->getJson('/api/responsable/memoires')->assertForbidden();
+        $this->patchJson("/api/validation/memoires/{$memoire->id}/valider")->assertForbidden();
     }
 
-    public function test_responsable_only_sees_and_opens_memoires_from_their_filiere(): void
+    public function test_responsable_sees_and_opens_memoires_from_all_filieres(): void
     {
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $autreFiliere = Filiere::create(['code' => 'GEST', 'nom' => 'Gestion']);
         $responsable = User::factory()->create([
             'role' => 'responsable',
-            'filiere_id' => $filiere->id,
             'actif' => true,
         ]);
         $student = $this->createStudent($filiere);
@@ -57,37 +62,37 @@ class AdminValidationTest extends TestCase
         $hiddenMemoire = $this->createMemoire($autreStudent, $autreFiliere, $annee, 'soumis', 'Dossier hors filière');
 
         $this->actingAs($responsable)
-            ->get(route('admin.validations.index'))
+            ->get(route('responsable.validations.index'))
             ->assertOk()
-            ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 1)
+            ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 2)
             ->assertSeeText($visibleMemoire->titre)
-            ->assertDontSeeText($hiddenMemoire->titre);
+            ->assertSeeText($hiddenMemoire->titre);
 
-        $this->get(route('admin.validations.show', $hiddenMemoire))->assertForbidden();
+        $this->get(route('responsable.validations.show', $hiddenMemoire))->assertOk();
     }
 
-    public function test_admin_can_mark_and_validate_a_memoire_and_the_student_is_notified(): void
+    public function test_responsable_can_mark_and_validate_a_memoire_and_the_student_is_notified(): void
     {
         Notification::fake();
-        $admin = User::factory()->create(['role' => 'admin', 'actif' => true]);
+        $responsable = User::factory()->create(['role' => 'responsable', 'actif' => true]);
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $student = $this->createStudent($filiere);
         $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
         $memoire = $this->createMemoire($student, $filiere, $annee, 'soumis');
 
-        $this->actingAs($admin)
-            ->patch(route('admin.validations.en-verification', $memoire))
-            ->assertRedirect(route('admin.validations.show', $memoire));
+        $this->actingAs($responsable)
+            ->patch(route('responsable.validations.en-verification', $memoire))
+            ->assertRedirect(route('responsable.validations.show', $memoire));
 
         $this->assertDatabaseHas('memoires', ['id' => $memoire->id, 'statut' => 'en_verification']);
 
-        $this->patch(route('admin.validations.valider', $memoire))
-            ->assertRedirect(route('admin.validations.index'));
+        $this->patch(route('responsable.validations.valider', $memoire))
+            ->assertRedirect(route('responsable.validations.index'));
 
         $this->assertDatabaseHas('memoires', [
             'id' => $memoire->id,
             'statut' => 'valide',
-            'valide_par' => $admin->id,
+            'valide_par' => $responsable->id,
         ]);
         $this->assertNotNull($memoire->fresh()->date_validation);
         Notification::assertSentTo($student, MemoireValideNotification::class);
@@ -96,27 +101,27 @@ class AdminValidationTest extends TestCase
     public function test_rejection_requires_a_reason_and_notifies_the_student(): void
     {
         Notification::fake();
-        $admin = User::factory()->create(['role' => 'admin', 'actif' => true]);
+        $responsable = User::factory()->create(['role' => 'responsable', 'actif' => true]);
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $student = $this->createStudent($filiere);
         $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
         $memoire = $this->createMemoire($student, $filiere, $annee, 'soumis');
 
-        $this->actingAs($admin)
-            ->from(route('admin.validations.show', $memoire))
-            ->patch(route('admin.validations.rejeter', $memoire), ['motif_rejet' => ''])
-            ->assertRedirect(route('admin.validations.show', $memoire))
+        $this->actingAs($responsable)
+            ->from(route('responsable.validations.show', $memoire))
+            ->patch(route('responsable.validations.rejeter', $memoire), ['motif_rejet' => ''])
+            ->assertRedirect(route('responsable.validations.show', $memoire))
             ->assertSessionHasErrors('motif_rejet');
 
-        $this->patch(route('admin.validations.rejeter', $memoire), [
+        $this->patch(route('responsable.validations.rejeter', $memoire), [
             'motif_rejet' => 'Le document déposé ne correspond pas à la version papier.',
-        ])->assertRedirect(route('admin.validations.index'));
+        ])->assertRedirect(route('responsable.validations.index'));
 
         $this->assertDatabaseHas('memoires', [
             'id' => $memoire->id,
             'statut' => 'rejete',
             'motif_rejet' => 'Le document déposé ne correspond pas à la version papier.',
-            'valide_par' => $admin->id,
+            'valide_par' => $responsable->id,
         ]);
         Notification::assertSentTo($student, MemoireRejeteNotification::class);
     }
@@ -130,7 +135,6 @@ class AdminValidationTest extends TestCase
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $responsable = User::factory()->create([
             'role' => 'responsable',
-            'filiere_id' => $filiere->id,
             'actif' => true,
         ]);
         $student = $this->createStudent($filiere);
@@ -138,7 +142,7 @@ class AdminValidationTest extends TestCase
         $memoire = $this->createMemoire($student, $filiere, $annee, 'soumis');
 
         $this->actingAs($responsable)
-            ->get(route('admin.validations.fichier', $memoire))
+            ->get(route('responsable.validations.fichier', $memoire))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
@@ -150,7 +154,7 @@ class AdminValidationTest extends TestCase
         Notification::assertSentTo($student, MemoireValideNotification::class);
     }
 
-    public function test_responsable_without_a_filiere_cannot_access_the_validation_queue(): void
+    public function test_responsable_without_a_filiere_can_access_the_validation_queue(): void
     {
         $responsable = User::factory()->create([
             'role' => 'responsable',
@@ -158,8 +162,9 @@ class AdminValidationTest extends TestCase
         ]);
 
         $this->actingAs($responsable)
-            ->get(route('admin.validations.index'))
-            ->assertForbidden();
+            ->get(route('responsable.validations.index'))
+            ->assertOk()
+            ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 0);
     }
 
     private function createStudent(Filiere $filiere, string $matricule = '12345678'): User

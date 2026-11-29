@@ -3,10 +3,10 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminLoginController;
 use App\Http\Controllers\Admin\AnneeAcademiqueController;
+use App\Http\Controllers\Admin\EmbargoSettingsController;
 use App\Http\Controllers\Admin\FiliereController;
 use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
 use App\Http\Controllers\Admin\UtilisateurController;
-use App\Http\Controllers\Admin\ValidationController as AdminValidationController;
 use App\Http\Controllers\Auth\StudentLoginController;
 use App\Http\Controllers\Auth\StudentRegisterController;
 use App\Http\Controllers\Etudiant\DepotController;
@@ -17,6 +17,9 @@ use App\Http\Controllers\Publique\CatalogueController;
 use App\Http\Controllers\Publique\LectureController;
 use App\Http\Controllers\Publique\LectureProgressController;
 use App\Http\Controllers\Publique\PaiementController;
+use App\Http\Controllers\Responsable\DepotController as ResponsableDepotController;
+use App\Http\Controllers\Responsable\WebValidationController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -25,8 +28,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ->middleware('throttle:5,1')
         ->name('login.store');
 
-    Route::middleware('role:admin,responsable')->group(function () {
-        Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::middleware('role:admin,responsable')
+        ->get('/', AdminDashboardController::class)
+        ->name('dashboard');
+
+    Route::middleware('role:admin')->group(function () {
         Route::resource('filieres', FiliereController::class)
             ->except('show')
             ->parameters(['filieres' => 'filiere']);
@@ -34,26 +40,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->except('show')
             ->parameters(['annees-academiques' => 'anneeAcademique']);
 
-        Route::middleware('role:admin')->group(function () {
-            Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('utilisateurs.index');
-            Route::get('/utilisateurs/creer', [UtilisateurController::class, 'create'])->name('utilisateurs.create');
-            Route::post('/utilisateurs', [UtilisateurController::class, 'store'])->name('utilisateurs.store');
-            Route::patch('/utilisateurs/{user}/statut', [UtilisateurController::class, 'toggleStatus'])
-                ->name('utilisateurs.statut');
-            Route::get('/memoires/deposer', [AdminMemoireController::class, 'create'])->name('memoires.create');
-            Route::post('/memoires/deposer', [AdminMemoireController::class, 'store'])->name('memoires.store');
-        });
+        Route::get('/embargo', [EmbargoSettingsController::class, 'edit'])->name('embargo.edit');
+        Route::patch('/embargo', [EmbargoSettingsController::class, 'update'])->name('embargo.update');
 
-        Route::get('/validations', [AdminValidationController::class, 'index'])->name('validations.index');
-        Route::get('/validations/{memoire}', [AdminValidationController::class, 'show'])->name('validations.show');
-        Route::get('/validations/{memoire}/fichier', [AdminValidationController::class, 'fichier'])
-            ->name('validations.fichier');
-        Route::patch('/validations/{memoire}/en-verification', [AdminValidationController::class, 'marquerEnVerification'])
-            ->name('validations.en-verification');
-        Route::patch('/validations/{memoire}/valider', [AdminValidationController::class, 'valider'])
-            ->name('validations.valider');
-        Route::patch('/validations/{memoire}/rejeter', [AdminValidationController::class, 'rejeter'])
-            ->name('validations.rejeter');
+        Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('utilisateurs.index');
+        Route::get('/utilisateurs/creer', [UtilisateurController::class, 'create'])->name('utilisateurs.create');
+        Route::post('/utilisateurs', [UtilisateurController::class, 'store'])->name('utilisateurs.store');
+        Route::patch('/utilisateurs/{user}/statut', [UtilisateurController::class, 'toggleStatus'])
+            ->name('utilisateurs.statut');
+        Route::get('/memoires/deposer', [AdminMemoireController::class, 'create'])->name('memoires.create');
+        Route::post('/memoires/deposer', [AdminMemoireController::class, 'store'])->name('memoires.store');
     });
 
     Route::post('/deconnexion', [AdminLoginController::class, 'destroy'])
@@ -61,8 +57,30 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ->name('logout');
 });
 
+Route::middleware('role:responsable')
+    ->prefix('responsable')
+    ->name('responsable.')
+    ->group(function () {
+        Route::get('/validations', [WebValidationController::class, 'index'])->name('validations.index');
+        Route::get('/validations/{memoire}', [WebValidationController::class, 'show'])->name('validations.show');
+        Route::get('/validations/{memoire}/fichier', [WebValidationController::class, 'fichier'])
+            ->name('validations.fichier');
+        Route::patch('/validations/{memoire}/en-verification', [WebValidationController::class, 'marquerEnVerification'])
+            ->name('validations.en-verification');
+        Route::patch('/validations/{memoire}/valider', [WebValidationController::class, 'valider'])
+            ->name('validations.valider');
+        Route::patch('/validations/{memoire}/rejeter', [WebValidationController::class, 'rejeter'])
+            ->name('validations.rejeter');
+
+        Route::get('/mes-depots', [ResponsableDepotController::class, 'index'])->name('depots.index');
+        Route::get('/mes-depots/nouveau', [ResponsableDepotController::class, 'create'])->name('depots.create');
+        Route::post('/mes-depots', [ResponsableDepotController::class, 'store'])
+            ->middleware('throttle:10,1')->name('depots.store');
+        Route::get('/mes-depots/{memoire}', [ResponsableDepotController::class, 'show'])->name('depots.show');
+    });
+
 // Accueil : catalogue public ; les étudiants connectés conservent l'accès à leur ancien espace.
-Route::get('/', function (\Illuminate\Http\Request $request) {
+Route::get('/', function (Request $request) {
     if ($request->user()?->role === 'etudiant') {
         return redirect()->route('etudiant.catalogue.index');
     }
@@ -96,12 +114,14 @@ Route::middleware('guest')->group(function () {
 // Pages OUVERTES À TOUS (pas de middleware "auth").
 // Le catalogue et les métadonnées sont publics ; l'accès au PDF est décidé dans les contrôleurs :
 //   - connecté : règle historique (public / propriétaire / staff, case « téléchargement autorisé ») ;
-//   - externe : jeton délivré après un paiement Kkiapay vérifié côté serveur.
+//   - externe : jeton délivré après un paiement FedaPay vérifié côté serveur.
 // Noms préfixés "public." : routes/api.php définit déjà catalogue.index, catalogue.show, etc.
 Route::name('public.')->group(function () {
     Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue.index');
     Route::get('/catalogue/{memoire}', [CatalogueController::class, 'show'])->name('catalogue.show');
 
+    Route::post('/catalogue/{memoire}/paiement/transaction', [PaiementController::class, 'initialiser'])
+        ->middleware('throttle:10,1')->name('paiement.transaction');
     Route::post('/catalogue/{memoire}/paiement', [PaiementController::class, 'store'])
         ->middleware('throttle:10,1')->name('paiement.store');
     Route::post('/catalogue/{memoire}/acces', [PaiementController::class, 'acces'])

@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             EtudiantsEneamSeeder::class,
             AdminSeeder::class,
             DemoMemoiresSeeder::class,
+            MemoiresPublicSeeder::class,
         ]);
     }
 }

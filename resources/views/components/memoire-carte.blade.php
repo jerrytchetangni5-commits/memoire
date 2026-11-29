@@ -1,6 +1,9 @@
 @props(['memoire', 'href'])
 @php
-    $principal = trim(($memoire->auteur_prenom ?: $memoire->etudiant->prenom ?? '').' '.($memoire->auteur_nom ?: $memoire->etudiant->nom ?? ''));
+    $etudiant = $memoire->etudiant;
+    $prenomAuteur = $memoire->auteur_prenom ?: ($etudiant?->prenom ?? '');
+    $nomAuteur = $memoire->auteur_nom ?: ($etudiant?->nom ?? '');
+    $principal = trim($prenomAuteur.' '.$nomAuteur);
     $autres = trim((string) $memoire->autres_auteurs, " ,;");
     $auteurs = $principal.($autres !== '' ? ($principal !== '' ? ', ' : '').$autres : '');
     $nbLectures = array_key_exists('lectures_count', $memoire->getAttributes()) ? (int) $memoire->lectures_count : null;

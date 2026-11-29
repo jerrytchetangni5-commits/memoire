@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AnneeAcademique;
+use App\Models\ApplicationSetting;
 use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\User;
@@ -19,6 +20,7 @@ class AdminMemoireDepositTest extends TestCase
     public function test_admin_can_deposit_a_memoire_without_an_existing_student_account(): void
     {
         Storage::fake('local');
+        ApplicationSetting::current()->update(['embargo_duration_days' => 5]);
         $admin = User::factory()->create(['role' => 'admin', 'actif' => true]);
         [$filiere, $annee] = $this->createAcademicCatalog();
 
@@ -44,6 +46,11 @@ class AdminMemoireDepositTest extends TestCase
         $this->assertSame('valide', $memoire->statut);
         $this->assertSame($admin->id, $memoire->valide_par);
         $this->assertNotNull($memoire->date_validation);
+        $this->assertEqualsWithDelta(
+            5 * 86400,
+            $memoire->date_embargo->timestamp - $memoire->date_validation->timestamp,
+            2
+        );
         Storage::disk('local')->assertExists($memoire->fichier);
     }
 

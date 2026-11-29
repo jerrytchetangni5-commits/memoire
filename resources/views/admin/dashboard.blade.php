@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard admin')
-@section('heading', 'Dashboard admin')
+@section('title', Auth::user()->role === 'admin' ? 'Dashboard admin' : 'Espace responsable')
+@section('heading', Auth::user()->role === 'admin' ? 'Dashboard admin' : 'Espace responsable')
 
 @section('content')
     <div class="admin-screen admin-dashboard">
@@ -10,9 +10,18 @@
                 <p class="admin-banner-kicker"><i class="bi bi-stars"></i> PILOTAGE DE LA BIBLIOTHÈQUE</p>
                 <h2>La bibliothèque, en un coup d’œil.</h2>
                 <p>Suivez les dépôts, les validations et l’activité de la communauté ENEAM.</p>
-                <a class="admin-primary-link" href="{{ route('admin.validations.index') }}">
-                    <i class="bi bi-clipboard-check"></i> Ouvrir la file de validation
-                </a>
+                @if (Auth::user()->role === 'responsable')
+                    <a class="admin-primary-link" href="{{ route('responsable.validations.index') }}">
+                        <i class="bi bi-clipboard-check"></i> Ouvrir la file de validation
+                    </a>
+                    <a class="admin-secondary-link" href="{{ route('responsable.depots.create') }}">
+                        <i class="bi bi-cloud-upload"></i> Déposer un mémoire
+                    </a>
+                @else
+                    <a class="admin-primary-link" href="{{ route('admin.embargo.edit') }}">
+                        <i class="bi bi-hourglass-split"></i> Gérer l’embargo
+                    </a>
+                @endif
             </div>
             <div class="admin-page-banner-art" aria-hidden="true">
                 <span class="admin-banner-orbit"></span>
@@ -57,9 +66,11 @@
                         <span class="admin-empty-icon"><i class="bi bi-bar-chart"></i></span>
                         <h3>Aucune donnée à représenter</h3>
                         <p>Aucune filière n’est encore enregistrée. Ajoutez-en pour faire apparaître la répartition des mémoires.</p>
-                        <a class="admin-secondary-link" href="{{ route('admin.filieres.index') }}">
-                            Voir les filières <i class="bi bi-arrow-right"></i>
-                        </a>
+                        @if (Auth::user()->role === 'admin')
+                            <a class="admin-secondary-link" href="{{ route('admin.filieres.index') }}">
+                                Voir les filières <i class="bi bi-arrow-right"></i>
+                            </a>
+                        @endif
                     </div>
                 @endif
             </div>

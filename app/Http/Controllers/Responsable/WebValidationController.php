@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Responsable;
 
 use App\Http\Controllers\Controller;
 use App\Models\Memoire;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
-class ValidationController extends Controller
+class WebValidationController extends Controller
 {
     private const STATUTS_EN_ATTENTE = ['soumis', 'en_verification'];
 
@@ -25,10 +25,6 @@ class ValidationController extends Controller
             ->whereIn('statut', self::STATUTS_EN_ATTENTE)
             ->with(['filiere:id,nom', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule']);
 
-        if ($actor->role === 'responsable') {
-            $query->where('filiere_id', $actor->filiere_id);
-        }
-
         if (in_array($statut, self::STATUTS_EN_ATTENTE, true)) {
             $query->where('statut', $statut);
         } else {
@@ -37,7 +33,7 @@ class ValidationController extends Controller
 
         $memoires = $query->orderBy('created_at')->orderBy('id')->paginate(15)->withQueryString();
 
-        return view('admin.validations.index', compact('memoires', 'statut'));
+        return view('responsable.validations.index', compact('memoires', 'statut'));
     }
 
     public function show(
@@ -50,7 +46,7 @@ class ValidationController extends Controller
 
         $memoire->load(['filiere:id,nom,code', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule']);
 
-        return view('admin.validations.show', compact('memoire'));
+        return view('responsable.validations.show', compact('memoire'));
     }
 
     public function fichier(
@@ -74,7 +70,7 @@ class ValidationController extends Controller
     ): RedirectResponse {
         $validation->marquerEnVerification($request->user(), $memoire);
 
-        return redirect()->route('admin.validations.show', $memoire)
+        return redirect()->route('responsable.validations.show', $memoire)
             ->with('status', 'Le mémoire est maintenant en cours de vérification.');
     }
 
@@ -85,7 +81,7 @@ class ValidationController extends Controller
     ): RedirectResponse {
         $validation->valider($request->user(), $memoire);
 
-        return redirect()->route('admin.validations.index')
+        return redirect()->route('responsable.validations.index')
             ->with('status', 'Le mémoire a été validé et publié.');
     }
 
@@ -100,7 +96,7 @@ class ValidationController extends Controller
 
         $validation->rejeter($request->user(), $memoire, $validated['motif_rejet']);
 
-        return redirect()->route('admin.validations.index')
-            ->with('status', 'Le mémoire a été rejeté et le motif a été transmis à l’étudiant.');
+        return redirect()->route('responsable.validations.index')
+            ->with('status', 'Le mémoire a été rejeté et le motif a été transmis au déposant.');
     }
 }

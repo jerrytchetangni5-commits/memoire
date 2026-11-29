@@ -10,7 +10,7 @@
                 <p class="admin-banner-kicker"><i class="bi bi-clipboard2-check"></i> CONTRÔLE DES DOSSIERS</p>
                 <p class="admin-banner-description">Vérifiez les exemplaires déposés à l’école et traitez les demandes de publication.</p>
             </div>
-            <form class="admin-banner-filter" method="GET" action="{{ route('admin.validations.index') }}">
+            <form class="admin-banner-filter" method="GET" action="{{ route('responsable.validations.index') }}">
                 <label for="statut">Afficher</label>
                 <select class="form-select" id="statut" name="statut">
                     <option value="" @selected($statut === '')>Tous les mémoires à traiter</option>
@@ -37,7 +37,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Mémoire</th>
-                            <th scope="col">Étudiant</th>
+                            <th scope="col">Déposant</th>
                             <th scope="col">Filière</th>
                             <th scope="col">Année académique</th>
                             <th scope="col">Statut</th>
@@ -64,7 +64,7 @@
                                 </td>
                                 <td>{{ $memoire->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="text-end">
-                                    <a class="admin-table-link" href="{{ route('admin.validations.show', $memoire) }}">
+                                    <a class="admin-table-link" href="{{ route('responsable.validations.show', $memoire) }}">
                                         Examiner <i class="bi bi-arrow-up-right"></i>
                                     </a>
                                 </td>

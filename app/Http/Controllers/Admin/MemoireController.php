@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AnneeAcademique;
+use App\Models\ApplicationSetting;
 use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\User;
@@ -84,6 +85,8 @@ class MemoireController extends Controller
             throw new RuntimeException('Le fichier du mémoire n’a pas pu être enregistré.');
         }
 
+        $dateValidation = now();
+
         Memoire::create([
             ...$validated,
             'user_id' => $etudiant?->id,
@@ -92,7 +95,9 @@ class MemoireController extends Controller
             'fichier' => $path,
             'statut' => 'valide',
             'valide_par' => $request->user()->id,
-            'date_validation' => now(),
+            'date_validation' => $dateValidation,
+            'date_embargo' => $dateValidation->copy()
+                ->addDays(ApplicationSetting::current()->embargo_duration_days),
         ]);
 
         return redirect()->route('admin.memoires.create')

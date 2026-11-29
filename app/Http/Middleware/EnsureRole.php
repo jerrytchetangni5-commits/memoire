@@ -12,7 +12,7 @@ class EnsureRole
     {
         $user = $request->user();
 
-        if (! $user && $request->routeIs('admin.*')) {
+        if (! $user && ($request->routeIs('admin.*') || $request->routeIs('responsable.*'))) {
             return redirect()->route('admin.login');
         }
 

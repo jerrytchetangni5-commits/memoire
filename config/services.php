@@ -28,11 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'kkiapay' => [
-        'public_key' => env('KKIAPAY_PUBLIC_KEY'),
-        'private_key' => env('KKIAPAY_PRIVATE_KEY'),
-        'secret' => env('KKIAPAY_SECRET'),
-        'sandbox' => env('KKIAPAY_SANDBOX', true),
+    'fedapay' => [
+        'public_key' => env('FEDAPAY_PUBLIC_KEY'),
+        'secret_key' => env('FEDAPAY_SECRET'),
+        'sandbox' => env('FEDAPAY_SANDBOX', true),
+        'currency' => 'XOF',
     ],
 
     'slack' => [

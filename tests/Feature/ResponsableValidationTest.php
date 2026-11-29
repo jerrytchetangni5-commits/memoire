@@ -7,6 +7,7 @@ use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\User;
 use App\Notifications\MemoireValideNotification;
+use App\Services\MemoireValidationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -61,6 +62,23 @@ class ResponsableValidationTest extends TestCase
         Notification::assertSentTo($etudiant, MemoireValideNotification::class);
     }
 
+    public function test_responsable_can_decide_demo_memoires_without_depositors(): void
+    {
+        Notification::fake();
+
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
+        $responsable = $this->createUser('responsable', $filiere, 'responsable@example.com');
+        $memoireValide = $this->createMemoireSansDeposant($filiere, $annee, 'Mémoire à valider');
+        $memoireRejete = $this->createMemoireSansDeposant($filiere, $annee, 'Mémoire à rejeter');
+
+        $service = app(MemoireValidationService::class);
+
+        $this->assertSame('valide', $service->valider($responsable, $memoireValide)->statut);
+        $this->assertSame('rejete', $service->rejeter($responsable, $memoireRejete, 'Motif de démonstration')->statut);
+        Notification::assertNothingSent();
+    }
+
     private function createUser(string $role, Filiere $filiere, string $email): User
     {
         return User::create([
@@ -85,6 +103,22 @@ class ResponsableValidationTest extends TestCase
             'titre' => $titre,
             'resume' => 'Résumé de test',
             'user_id' => $etudiant->id,
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/test.pdf',
+            'statut' => 'soumis',
+        ]);
+    }
+
+    private function createMemoireSansDeposant(
+        Filiere $filiere,
+        AnneeAcademique $annee,
+        string $titre
+    ): Memoire {
+        return Memoire::create([
+            'titre' => $titre,
+            'resume' => 'Résumé de test',
+            'user_id' => null,
             'filiere_id' => $filiere->id,
             'annee_academique_id' => $annee->id,
             'fichier' => 'memoires/test.pdf',

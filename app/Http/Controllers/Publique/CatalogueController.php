@@ -90,9 +90,9 @@ class CatalogueController extends Controller
                 : false,
             'prix' => (int) config('memoires.prix_acces'),
             'devise' => config('memoires.devise'),
-            'kkiapay' => [
-                'cle' => config('services.kkiapay.public_key'), // clé publique uniquement
-                'sandbox' => (bool) config('services.kkiapay.sandbox'),
+            'fedapay' => [
+                'cle' => config('services.fedapay.public_key'),
+                'sandbox' => (bool) config('services.fedapay.sandbox'),
             ],
         ]);
     }

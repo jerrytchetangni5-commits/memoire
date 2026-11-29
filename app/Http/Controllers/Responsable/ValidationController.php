@@ -17,10 +17,6 @@ class ValidationController extends Controller
         $query = Memoire::whereIn('statut', ['soumis', 'en_verification'])
             ->with(['filiere', 'anneeAcademique', 'etudiant:id,nom,prenom,matricule', 'memoireSimilaire:id,titre']);
 
-        if ($request->user()->role === 'responsable') {
-            $query->where('filiere_id', $request->user()->filiere_id);
-        }
-
         return response()->json($query->latest()->paginate(15));
     }
 

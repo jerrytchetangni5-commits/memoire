@@ -33,8 +33,10 @@ class AdminDashboardTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSeeText('Déconnexion')
+            ->assertSee(route('admin.embargo.edit'))
             ->assertSee(route('admin.memoires.create'))
             ->assertSee(route('admin.utilisateurs.index'))
+            ->assertDontSee(route('responsable.validations.index'))
             ->assertViewHas('stats', fn (array $stats): bool => $stats === [
                 'total' => 4,
                 'a_traiter' => 2,
@@ -55,8 +57,13 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($responsable)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSeeText('Filières')
-            ->assertSeeText('Validations')
+            ->assertSeeText('Déposer un mémoire')
+            ->assertSee(route('responsable.validations.index'))
+            ->assertSee(route('responsable.depots.index'))
+            ->assertDontSeeText('Filières')
+            ->assertDontSee(route('admin.filieres.index'))
+            ->assertDontSee(route('admin.annees-academiques.index'))
+            ->assertDontSee(route('admin.embargo.edit'))
             ->assertDontSee(route('admin.memoires.create'))
             ->assertDontSee(route('admin.utilisateurs.index'));
     }

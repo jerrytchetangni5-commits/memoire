@@ -12,14 +12,15 @@ return new class extends Migration
             $table->id();
             // Un paiement conserve une trace comptable : on interdit de supprimer un mémoire payé
             $table->foreignId('memoire_id')->constrained('memoires')->restrictOnDelete();
-            // Référence de la transaction chez Kkiapay : unique, donc une transaction ne sert qu'une fois
-            $table->string('kkiapay_transaction_id', 100)->unique();
+            $table->string('prestataire', 20);
+            $table->string('transaction_id', 100);
             $table->unsignedInteger('montant');
             $table->enum('statut', ['reussi', 'echoue']);
             // SHA-256 du jeton d'accès : le jeton en clair n'est jamais stocké
             $table->char('jeton_hash', 64)->nullable()->unique();
             $table->timestamps();
 
+            $table->unique(['prestataire', 'transaction_id']);
             $table->index(['memoire_id', 'statut']);
         });
     }

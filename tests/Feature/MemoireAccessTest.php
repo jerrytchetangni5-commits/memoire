@@ -48,6 +48,28 @@ class MemoireAccessTest extends TestCase
         $this->assertDatabaseCount('favoris', 0);
     }
 
+    public function test_public_catalogue_renders_a_memoire_without_a_student_account(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $memoire = Memoire::create([
+            'titre' => 'Mémoire sans compte étudiant',
+            'resume' => 'Résumé de test',
+            'user_id' => null,
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $this->createAnnee()->id,
+            'fichier' => 'memoires/test.pdf',
+            'statut' => 'valide',
+        ]);
+
+        $this->get(route('public.catalogue.index'))
+            ->assertOk()
+            ->assertSeeText($memoire->titre);
+
+        $this->get(route('public.catalogue.show', $memoire))
+            ->assertOk()
+            ->assertSeeText($memoire->titre);
+    }
+
     private function createStudent(Filiere $filiere): User
     {
         return User::create([

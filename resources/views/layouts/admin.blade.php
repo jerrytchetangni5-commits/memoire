@@ -1,14 +1,18 @@
 @php
     $liens = [
         ['route' => 'admin.dashboard', 'actif' => ['admin.dashboard'], 'icone' => 'speedometer2', 'texte' => 'Dashboard'],
-        ['route' => 'admin.filieres.index', 'actif' => ['admin.filieres.*'], 'icone' => 'diagram-3', 'texte' => 'Filières'],
-        ['route' => 'admin.annees-academiques.index', 'actif' => ['admin.annees-academiques.*'], 'icone' => 'calendar3', 'texte' => 'Années'],
-        ['route' => 'admin.validations.index', 'actif' => ['admin.validations.*'], 'icone' => 'clipboard-check', 'texte' => 'Validations'],
     ];
 
     if (Auth::user()->role === 'admin') {
+        $liens[] = ['route' => 'admin.filieres.index', 'actif' => ['admin.filieres.*'], 'icone' => 'diagram-3', 'texte' => 'Filières'];
+        $liens[] = ['route' => 'admin.annees-academiques.index', 'actif' => ['admin.annees-academiques.*'], 'icone' => 'calendar3', 'texte' => 'Années'];
+        $liens[] = ['route' => 'admin.embargo.edit', 'actif' => ['admin.embargo.*'], 'icone' => 'hourglass-split', 'texte' => 'Embargo'];
         $liens[] = ['route' => 'admin.memoires.create', 'actif' => ['admin.memoires.*'], 'icone' => 'cloud-upload', 'texte' => 'Archives'];
         $liens[] = ['route' => 'admin.utilisateurs.index', 'actif' => ['admin.utilisateurs.*'], 'icone' => 'people', 'texte' => 'Comptes'];
+    } else {
+        $liens[] = ['route' => 'responsable.validations.index', 'actif' => ['responsable.validations.*'], 'icone' => 'clipboard-check', 'texte' => 'Validations'];
+        $liens[] = ['route' => 'responsable.depots.index', 'actif' => ['responsable.depots.index', 'responsable.depots.show'], 'icone' => 'file-text', 'texte' => 'Mes dépôts'];
+        $liens[] = ['route' => 'responsable.depots.create', 'actif' => ['responsable.depots.create'], 'icone' => 'cloud-upload', 'texte' => 'Déposer un mémoire'];
     }
 @endphp
 <!doctype html>

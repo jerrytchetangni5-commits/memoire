@@ -10,8 +10,9 @@ return new class extends Migration
     {
         Schema::create('lectures', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('memoire_id')->constrained('memoires')->cascadeOnDelete();
+            $table->foreignId('paiement_id')->nullable()->constrained('paiements')->nullOnDelete();
             $table->dateTime('lu_le')->useCurrent();
         });
     }

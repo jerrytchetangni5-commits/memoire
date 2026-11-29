@@ -1,61 +1,30 @@
-# Mise à jour : catalogue public, auteurs, paiement Kkiapay
+# Mise à jour : catalogue public, auteurs, paiement FedaPay
 
-## 1. Fichiers
+## 1. Application
 
-Copiez tout le contenu de ce dossier dans le projet (mêmes chemins). `routes/web.php` est **remplacé** en entier.
+Ce dépôt contient l'application Laravel de la bibliothèque numérique ENEAM. Les contrôleurs, routes, modèles et vues mentionnés ci-dessous sont déjà intégrés au projet ; il n'y a pas de fichiers à copier ou à supprimer manuellement.
 
-Supprimez ces fichiers de la livraison précédente, ils sont remplacés :
+Aucun paquet Composer n'est ajouté : les transactions FedaPay sont créées et vérifiées avec le client HTTP de Laravel.
 
-- `app/Http/Controllers/Etudiant/CatalogueController.php`
-- `app/Http/Controllers/Etudiant/LectureController.php`
-- `app/Http/Controllers/Etudiant/Concerns/VerifieAccesMemoire.php`
-- `resources/views/etudiant/catalogue/` (dossier entier, devenu `resources/views/public/catalogue/`)
-
-Aucun paquet Composer n'est ajouté : la vérification Kkiapay passe par le client HTTP de Laravel.
-
-## 2. Configuration Kkiapay
+## 2. Configuration FedaPay
 
 `.env` (Sandbox pour le développement et les tests) :
 
 ```
-KKIAPAY_PUBLIC_KEY=
-KKIAPAY_PRIVATE_KEY=
-KKIAPAY_SECRET=
-KKIAPAY_SANDBOX=true
+FEDAPAY_PUBLIC_KEY=
+FEDAPAY_SECRET=
+FEDAPAY_SANDBOX=true
 ```
 
-`config/services.php` (ajouter dans le tableau retourné) :
+`config/services.php` lit ces clés via `services.fedapay`. La clé publique sert au widget Checkout.js ; la clé secrète sert uniquement aux appels serveur. Le serveur fixe le montant, la devise et le mémoire avant d'ouvrir le widget, puis vérifie la transaction auprès de FedaPay avant de délivrer le code d'accès.
 
-```php
-'kkiapay' => [
-    'public_key' => env('KKIAPAY_PUBLIC_KEY'),
-    'private_key' => env('KKIAPAY_PRIVATE_KEY'),
-    'secret' => env('KKIAPAY_SECRET'),
-    'sandbox' => env('KKIAPAY_SANDBOX', true),
-],
-```
+Le prix (500 FCFA) est dans `config/memoires.php`. Après chaque changement de configuration : `php artisan config:clear`.
 
-Le prix (500 FCFA) est dans `config/memoires.php`. Après chaque changement : `php artisan config:clear`.
+**En production** : `FEDAPAY_SANDBOX=false` avec les clés Live. Ne déployez pas avec le mode Sandbox activé.
 
-**En production** : `KKIAPAY_SANDBOX=false` avec les clés Live. Ce réglage pilote à la fois le widget et l'appel de vérification.
-Ne jamais déployer avec `KKIAPAY_SANDBOX=true` : une transaction de test serait alors acceptée comme un vrai paiement.
+## 3. Modèles
 
-## 3. Modifications à faire à la main dans vos modèles
-
-Je n'ai pas vu `app/Models/Memoire.php` : je ne le remplace pas.
-
-```php
-// Memoire : ajouter 'autres_auteurs' à $fillable
-protected $fillable = [ /* ...existants... */ 'autres_auteurs' ];
-
-// Memoire : relation nécessaire au compteur (withCount('lectures')), si elle n'existe pas déjà
-public function lectures(): \Illuminate\Database\Eloquent\Relations\HasMany
-{
-    return $this->hasMany(Lecture::class);
-}
-```
-
-`Lecture` : rien d'obligatoire (`paiement_id` est affecté directement, hors `$fillable`).
+Les champs des mémoires, la relation `lectures` et la relation optionnelle au paiement sont déjà présents dans les modèles. Aucune modification manuelle des modèles n'est nécessaire.
 
 ## 4. Base de données
 
@@ -63,8 +32,9 @@ public function lectures(): \Illuminate\Database\Eloquent\Relations\HasMany
 php artisan migrate
 ```
 
-Trois migrations : colonne `memoires.autres_auteurs`, table `paiements`, `lectures.user_id` rendu nullable + `lectures.paiement_id`.
-Le `down()` de la troisième supprime les lectures anonymes (impossible de remettre `user_id` en NOT NULL sinon).
+Les colonnes liées aux auteurs et aux dépôts sans compte sont déclarées directement dans la création de `memoires`. Les paiements et les lectures anonymes sont également définis dans leurs migrations de création.
+
+Si ces migrations ont déjà été exécutées dans votre base de développement, modifier les fichiers ne change pas cette base automatiquement. Pour la reconstruire avec le nouveau schéma, sauvegardez d'abord vos données puis lancez `php artisan migrate:fresh --seed`. Cette commande supprime toutes les tables et leurs données : ne l'exécutez pas sur une base à conserver.
 
 ## 5. Comment l'accès fonctionne
 
@@ -79,7 +49,7 @@ Il est mémorisé en session après le paiement, et peut être ressaisi (« J'ai
 ## 6. Test en Sandbox
 
 1. Déconnecté, ouvrir un mémoire du catalogue : le résumé est visible, le PDF ne l'est pas, le bouton de paiement apparaît.
-2. Payer avec un numéro de test de la documentation Kkiapay : retour sur la page avec le code d'accès et le PDF.
+2. Effectuer un paiement dans l'environnement Sandbox FedaPay : retour sur la page avec le code d'accès et le PDF.
 3. Se déconnecter / vider les cookies, saisir le code : l'accès revient.
 4. Réutiliser la même référence de transaction : refusée. Utiliser le code sur un autre mémoire : refusé.
 5. Vérifier en base : `paiements` (statut `reussi`, `jeton_hash` rempli) et `lectures` (`user_id` NULL, `paiement_id` rempli).

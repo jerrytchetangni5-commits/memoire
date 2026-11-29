@@ -37,13 +37,13 @@ class AdminUserManagementTest extends TestCase
             'prenom' => 'John',
             'email' => 'john@example.com',
             'role' => 'responsable',
-            'filiere_id' => $filiere->id,
             'password' => 'Responsable123',
             'password_confirmation' => 'Responsable123',
         ])->assertRedirect(route('admin.utilisateurs.index'));
 
         $responsable = User::where('email', 'john@example.com')->firstOrFail();
         $this->assertSame('responsable', $responsable->role);
+        $this->assertNull($responsable->filiere_id);
         $this->assertTrue(Hash::check('Responsable123', $responsable->password));
     }
 

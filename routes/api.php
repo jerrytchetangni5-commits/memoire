@@ -71,7 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favoris', [FavoriController::class, 'store'])->name('favoris.store');
     Route::delete('/favoris/{memoire}', [FavoriController::class, 'destroy'])->name('favoris.destroy');
 
-    Route::prefix('validation')->middleware('role:responsable,admin')->group(function () {
+    Route::prefix('validation')->middleware('role:responsable')->group(function () {
         Route::get('/memoires', [ValidationController::class, 'index'])->name('validation.index');
         Route::get('/memoires/{memoire}', [ValidationController::class, 'show'])->name('validation.show');
         Route::patch('/memoires/{memoire}/en-verification', [ValidationController::class, 'marquerEnVerification'])
@@ -82,7 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('validation.rejeter');
     });
 
-    Route::prefix('responsable')->middleware('role:responsable,admin')->group(function () {
+    Route::prefix('responsable')->middleware('role:responsable')->group(function () {
         Route::get('/memoires', [ValidationController::class, 'index']);
         Route::get('/memoires/{memoire}', [ValidationController::class, 'show']);
         Route::patch('/memoires/{memoire}/en-verification', [ValidationController::class, 'marquerEnVerification']);
@@ -90,7 +90,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/memoires/{memoire}/rejeter', [ValidationController::class, 'rejeter']);
     });
 
-    Route::middleware('role:etudiant')->group(function () {
+    Route::middleware('role:etudiant,responsable')->group(function () {
         Route::get('/memoires', [MemoireController::class, 'index'])->name('memoires.index');
         Route::post('/memoires', [MemoireController::class, 'store'])->name('memoires.store');
         Route::get('/memoires/{memoire}', [MemoireController::class, 'show'])->name('memoires.show');

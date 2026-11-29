@@ -85,9 +85,9 @@ class DemoMemoiresSeeder extends Seeder
 
     private function ecrirePdf(string $chemin, string $titre, string $auteur): void
     {
-        $texte = "BT /F1 16 Tf 50 780 Td (".$this->echapperPdf($titre).") Tj "
-            ."/F1 12 Tf 0 -32 Td (".$this->echapperPdf($auteur).") Tj "
-            ."0 -40 Td (PDF de demonstration genere par le seeder.) Tj ET";
+        $texte = 'BT /F1 16 Tf 50 780 Td ('.$this->echapperPdf($titre).') Tj '
+            .'/F1 12 Tf 0 -32 Td ('.$this->echapperPdf($auteur).') Tj '
+            .'0 -40 Td (PDF de demonstration genere par le seeder.) Tj ET';
         $objets = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

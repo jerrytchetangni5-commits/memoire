@@ -140,7 +140,7 @@
                                 class="form-select admin-form-control @error('filiere_id') is-invalid @enderror"
                                 id="filiere_id"
                                 name="filiere_id"
-                                data-required-roles="etudiant,responsable"
+                                data-required-roles="etudiant"
                             >
                                 <option value="">Sélectionner une filière</option>
                                 @foreach ($filieres as $filiere)
@@ -149,7 +149,7 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <div class="admin-form-help">Obligatoire pour un étudiant ou un responsable.</div>
+                            <div class="admin-form-help">Obligatoire pour un étudiant. Le responsable de la bibliothèque intervient sur toutes les filières.</div>
                             @error('filiere_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
