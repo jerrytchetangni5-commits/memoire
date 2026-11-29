@@ -1,9 +1,9 @@
-@props(['title', 'pdfUrl', 'progressUrl', 'progression' => null])
+@props(['title', 'pdfUrl', 'progressUrl' => null, 'progression' => null])
 
 <div
     data-pdf-reader
     data-pdf-url="{{ $pdfUrl }}"
-    data-progress-url="{{ $progressUrl }}"
+    data-progress-url="{{ $progressUrl ?? '' }}"
     data-csrf-token="{{ csrf_token() }}"
     data-progress-page="{{ $progression?->page_number ?? 1 }}"
     data-progress-x="{{ $progression?->position_x ?? 0 }}"

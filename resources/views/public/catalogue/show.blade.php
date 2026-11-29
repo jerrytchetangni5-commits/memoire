@@ -10,6 +10,7 @@
     $nbLectures = (int) $memoire->lectures_count;
     $prixAffiche = number_format($prix, 0, ',', ' ').' '.$devise;
     $champ = 'h-12 w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-slate-900';
+    $estEtudiant = auth()->user()?->role === 'etudiant';
 @endphp
 
 @section('title', $memoire->titre)
@@ -39,7 +40,7 @@
                         </p>
                     @endif
 
-                    @auth
+                    @if ($estEtudiant)
                         @if ($estFavori)
                             <form method="POST" action="{{ route('etudiant.favoris.destroy', $memoire) }}">
                                 @csrf
@@ -59,7 +60,7 @@
                                 </button>
                             </form>
                         @endif
-                    @endauth
+                    @endif
                 </div>
             @endif
 

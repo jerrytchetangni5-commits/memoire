@@ -50,22 +50,29 @@
                                         >
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form
-                                            method="POST"
-                                            action="{{ route('admin.annees-academiques.destroy', $annee) }}"
-                                            onsubmit="return confirm('Supprimer cette année académique ?')"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
-                                            <button
-                                                class="admin-icon-action admin-icon-action-danger"
-                                                type="submit"
-                                                aria-label="Supprimer l’année {{ $annee->libelle }}"
-                                                title="Supprimer"
+                                        @if ($annee->memoires_count === 0)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('admin.annees-academiques.destroy', $annee) }}"
+                                                onsubmit="return confirm('Supprimer cette année académique ?')"
                                             >
-                                                <i class="bi bi-trash3"></i>
-                                            </button>
-                                        </form>
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    class="admin-icon-action admin-icon-action-danger"
+                                                    type="submit"
+                                                    aria-label="Supprimer l’année {{ $annee->libelle }}"
+                                                    title="Supprimer"
+                                                >
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="admin-status-badge admin-status-muted" title="Cette année académique est liée à des mémoires">
+                                                <span></span>
+                                                Utilisée
+                                            </span>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

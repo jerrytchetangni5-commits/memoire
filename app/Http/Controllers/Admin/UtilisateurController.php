@@ -46,6 +46,13 @@ class UtilisateurController extends Controller
         return view('admin.utilisateurs.create', compact('filieres'));
     }
 
+    public function edit(User $user): View
+    {
+        $filieres = Filiere::query()->orderBy('nom')->get(['id', 'nom']);
+
+        return view('admin.utilisateurs.edit', compact('user', 'filieres'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $role = $request->input('role');
@@ -87,6 +94,73 @@ class UtilisateurController extends Controller
 
         return redirect()->route('admin.utilisateurs.index')
             ->with('status', 'Le compte utilisateur a été créé et activé.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $role = $request->input('role');
+        $isStudent = $role === 'etudiant';
+        $requiresFiliere = $isStudent;
+        $requiresPassword = in_array($role, ['admin', 'responsable'], true) && ! $user->password;
+
+        $validated = $request->validate([
+            'nom' => ['required', 'string', 'max:100'],
+            'prenom' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user)],
+            'role' => ['required', Rule::in(self::ROLES)],
+            'matricule' => [
+                Rule::requiredIf($isStudent),
+                'nullable',
+                'digits:8',
+                Rule::unique('users', 'matricule')->ignore($user),
+            ],
+            'filiere_id' => [
+                Rule::requiredIf($requiresFiliere),
+                'nullable',
+                Rule::exists('filieres', 'id'),
+            ],
+            'password' => [
+                Rule::excludeIf($isStudent),
+                Rule::requiredIf($requiresPassword),
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
+        ], [
+            'filiere_id.required' => 'Une filière doit être associée à un compte étudiant.',
+            'password.required' => 'Un mot de passe est requis pour attribuer un rôle administrateur ou responsable.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+        ]);
+
+        if ($user->is($request->user()) && $user->role !== $validated['role']) {
+            return back()->withErrors([
+                'role' => 'Vous ne pouvez pas modifier votre propre rôle.',
+            ])->withInput();
+        }
+
+        if ($user->role === 'admin' && $user->actif && $validated['role'] !== 'admin'
+            && User::query()->where('role', 'admin')->where('actif', true)->count() === 1) {
+            return back()->withErrors([
+                'role' => 'Le dernier compte administrateur actif ne peut pas perdre son rôle.',
+            ])->withInput();
+        }
+
+        if ($isStudent) {
+            $validated['password'] = null;
+        } elseif (blank($validated['password'] ?? null)) {
+            unset($validated['password']);
+        }
+
+        if (! $isStudent) {
+            $validated['matricule'] = null;
+            $validated['filiere_id'] = null;
+        }
+
+        $user->update($validated);
+
+        return redirect()->route('admin.utilisateurs.index')
+            ->with('status', 'Le compte utilisateur a été modifié.');
     }
 
     public function toggleStatus(Request $request, User $user): RedirectResponse

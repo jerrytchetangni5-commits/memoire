@@ -4,6 +4,17 @@
 @section('heading', $memoire->titre)
 
 @section('content')
+    @php
+        $motsCles = collect(preg_split('/[,;]+/', (string) $memoire->mots_cles))
+            ->map(fn ($mot) => trim($mot))
+            ->filter()
+            ->values();
+        $enEmbargo = $memoire->statut === 'valide'
+            && $memoire->date_embargo
+            && $memoire->date_embargo->isFuture();
+        $auteur = trim(($memoire->auteur_prenom ?? '').' '.($memoire->auteur_nom ?? ''));
+    @endphp
+
     <div class="admin-screen">
         <section class="admin-page-banner admin-page-banner-compact">
             <div class="admin-page-banner-copy">
@@ -18,7 +29,7 @@
         @if ($memoire->statut === 'rejete' && $memoire->motif_rejet)
             <div class="alert alert-danger" role="alert">
                 <strong>Motif du rejet</strong>
-                <p class="mb-0 mt-1">{{ $memoire->motif_rejet }}</p>
+                <p class="mb-0 mt-1 whitespace-pre-line">{{ $memoire->motif_rejet }}</p>
             </div>
         @endif
 
@@ -31,7 +42,8 @@
                             @case('soumis') Soumis @break
                             @case('en_verification') En vérification @break
                             @case('valide') Validé @break
-                            @default Rejeté
+                            @case('rejete') Rejeté @break
+                            @default Statut inconnu
                         @endswitch
                     </h2>
                     <p>Déposé le {{ $memoire->created_at->format('d/m/Y à H:i') }}</p>
@@ -40,6 +52,12 @@
             </header>
             <div class="admin-panel-body">
                 <dl class="row mb-0">
+                    <dt class="col-sm-3">Auteur</dt>
+                    <dd class="col-sm-9">{{ $auteur !== '' ? $auteur : Auth::user()->name }}</dd>
+                    @if ($memoire->autres_auteurs)
+                        <dt class="col-sm-3">Autres auteurs</dt>
+                        <dd class="col-sm-9">{{ $memoire->autres_auteurs }}</dd>
+                    @endif
                     <dt class="col-sm-3">Filière</dt>
                     <dd class="col-sm-9">{{ $memoire->filiere->nom }}</dd>
                     <dt class="col-sm-3">Année académique</dt>
@@ -48,15 +66,35 @@
                         <dt class="col-sm-3">Encadreur</dt>
                         <dd class="col-sm-9">{{ $memoire->encadreur }}</dd>
                     @endif
-                    @if ($memoire->date_embargo && $memoire->date_embargo->isFuture())
+                    @if ($motsCles->isNotEmpty())
+                        <dt class="col-sm-3">Mots-clés</dt>
+                        <dd class="col-sm-9">
+                            <ul class="mb-0 flex flex-wrap gap-2">
+                                @foreach ($motsCles as $mot)
+                                    <li class="rounded-md border border-slate-300 bg-slate-50 px-2 py-1">{{ $mot }}</li>
+                                @endforeach
+                            </ul>
+                        </dd>
+                    @endif
+                    <dt class="col-sm-3">Téléchargement public</dt>
+                    <dd class="col-sm-9">{{ $memoire->telechargement_autorise ? 'Autorisé après publication' : 'Non autorisé' }}</dd>
+                    @if ($enEmbargo)
                         <dt class="col-sm-3">Publication prévue</dt>
                         <dd class="col-sm-9">{{ $memoire->date_embargo->format('d/m/Y') }}</dd>
+                    @elseif ($memoire->statut === 'valide')
+                        <dt class="col-sm-3">Publication</dt>
+                        <dd class="col-sm-9">
+                            Disponible dans le catalogue
+                            <a class="admin-table-link ms-2" href="{{ route('public.catalogue.show', $memoire) }}">
+                                Voir le mémoire <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                        </dd>
                     @endif
                 </dl>
 
                 <hr>
                 <h3>Résumé</h3>
-                <p class="mb-0">{{ $memoire->resume }}</p>
+                <p class="mb-0 whitespace-pre-line">{{ $memoire->resume }}</p>
 
                 @if (in_array($memoire->statut, ['soumis', 'en_verification'], true))
                     <div class="mt-4">
@@ -65,6 +103,23 @@
                         </a>
                     </div>
                 @endif
+            </div>
+        </section>
+
+        <section class="admin-panel mt-4">
+            <header class="admin-panel-heading">
+                <div>
+                    <p class="admin-panel-kicker">DOCUMENT DÉPOSÉ</p>
+                    <h2>Lecture du PDF</h2>
+                    <p>Consultez le document transmis avec ce dépôt.</p>
+                </div>
+                <span class="admin-panel-icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
+            </header>
+            <div class="admin-panel-body">
+                <x-pdf-reader
+                    :title="'Lecture du mémoire : '.$memoire->titre"
+                    :pdf-url="route('public.memoires.lecture', $memoire)"
+                />
             </div>
         </section>
     </div>

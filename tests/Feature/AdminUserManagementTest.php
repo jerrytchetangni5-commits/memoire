@@ -110,4 +110,78 @@ class AdminUserManagementTest extends TestCase
             ])
             ->assertSessionHasErrors(['email', 'filiere_id']);
     }
+
+    public function test_admin_can_change_an_account_role_and_set_a_staff_password(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $student = User::factory()->create([
+            'role' => 'etudiant',
+            'matricule' => '12345678',
+            'filiere_id' => $filiere->id,
+            'password' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.utilisateurs.edit', $student))
+            ->assertOk()
+            ->assertSeeText('Modifier un compte utilisateur')
+            ->assertSee('value="etudiant" selected', false);
+
+        $this->put(route('admin.utilisateurs.update', $student), [
+            'nom' => $student->nom,
+            'prenom' => $student->prenom,
+            'email' => $student->email,
+            'role' => 'responsable',
+            'password' => 'Responsable123',
+            'password_confirmation' => 'Responsable123',
+        ])->assertRedirect(route('admin.utilisateurs.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $student->id,
+            'role' => 'responsable',
+            'matricule' => null,
+            'filiere_id' => null,
+        ]);
+        $this->assertTrue(Hash::check('Responsable123', $student->fresh()->password));
+    }
+
+    public function test_admin_cannot_promote_a_passwordless_student_without_setting_a_password(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create([
+            'role' => 'etudiant',
+            'matricule' => '12345678',
+            'password' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.utilisateurs.update', $student), [
+                'nom' => $student->nom,
+                'prenom' => $student->prenom,
+                'email' => $student->email,
+                'role' => 'responsable',
+                'password' => '',
+                'password_confirmation' => '',
+            ])
+            ->assertSessionHasErrors('password');
+
+        $this->assertSame('etudiant', $student->fresh()->role);
+    }
+
+    public function test_admin_cannot_change_their_own_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.utilisateurs.update', $admin), [
+                'nom' => $admin->nom,
+                'prenom' => $admin->prenom,
+                'email' => $admin->email,
+                'role' => 'responsable',
+            ])
+            ->assertSessionHasErrors('role');
+
+        $this->assertSame('admin', $admin->fresh()->role);
+    }
 }

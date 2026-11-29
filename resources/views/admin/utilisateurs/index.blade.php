@@ -63,7 +63,7 @@
                             <th scope="col">Rôle</th>
                             <th scope="col">Filière</th>
                             <th scope="col">État</th>
-                            <th scope="col" class="text-end">Action</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -91,21 +91,31 @@
                                     </span>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    @if ($user->is(Auth::user()))
-                                        <span class="admin-self-label"><i class="bi bi-person-check"></i> Vous</span>
-                                    @else
-                                        <form method="POST" action="{{ route('admin.utilisateurs.statut', $user) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button
-                                                class="admin-toggle-action {{ $user->actif ? 'is-deactivate' : 'is-activate' }}"
-                                                type="submit"
-                                            >
-                                                <i class="bi {{ $user->actif ? 'bi-person-slash' : 'bi-person-check' }}"></i>
-                                                {{ $user->actif ? 'Désactiver' : 'Activer' }}
-                                            </button>
-                                        </form>
-                                    @endif
+                                    <div class="admin-row-actions">
+                                        <a
+                                            class="admin-icon-action"
+                                            href="{{ route('admin.utilisateurs.edit', $user) }}"
+                                            aria-label="Modifier le compte de {{ $user->name }}"
+                                            title="Modifier"
+                                        >
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        @if ($user->is(Auth::user()))
+                                            <span class="admin-self-label"><i class="bi bi-person-check"></i> Vous</span>
+                                        @else
+                                            <form method="POST" action="{{ route('admin.utilisateurs.statut', $user) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button
+                                                    class="admin-toggle-action {{ $user->actif ? 'is-deactivate' : 'is-activate' }}"
+                                                    type="submit"
+                                                >
+                                                    <i class="bi {{ $user->actif ? 'bi-person-slash' : 'bi-person-check' }}"></i>
+                                                    {{ $user->actif ? 'Désactiver' : 'Activer' }}
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

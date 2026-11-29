@@ -64,7 +64,10 @@ class ResponsableSpaceTest extends TestCase
 
         $this->get(route('responsable.depots.show', $memoire))
             ->assertOk()
-            ->assertSeeText('Mémoire du responsable');
+            ->assertSeeText('Mémoire du responsable')
+            ->assertSeeText('Lecture du PDF')
+            ->assertSee('data-pdf-reader', false)
+            ->assertSee('data-progress-url=""', false);
 
         $this->get(route('responsable.depots.index'))
             ->assertOk()

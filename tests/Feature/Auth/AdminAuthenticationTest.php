@@ -27,7 +27,7 @@ class AdminAuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($admin);
         $this->get('/admin')
             ->assertOk()
-            ->assertSeeText('Dashboard admin')
+            ->assertSeeText('Administration de la plateforme')
             ->assertSeeText('Bibliothèque des mémoires')
             ->assertSee('admin/deconnexion');
     }
@@ -53,9 +53,11 @@ class AdminAuthenticationTest extends TestCase
         $this->post('/admin/connexion', [
             'email' => $responsable->email,
             'password' => 'MotDePasse123',
-        ])->assertRedirect(route('admin.dashboard'));
+        ])->assertRedirect(route('responsable.dashboard'));
 
         $this->assertAuthenticatedAs($responsable);
+        $this->get(route('responsable.dashboard'))->assertOk();
+        $this->get(route('admin.dashboard'))->assertForbidden();
     }
 
     public function test_guest_is_redirected_to_admin_login_and_student_is_forbidden(): void

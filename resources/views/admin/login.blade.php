@@ -1,8 +1,8 @@
 @extends('layouts.auth')
 
-@section('title', 'Connexion admin')
-@section('heading', 'Connexion admin')
-@section('subtitle', 'Connectez-vous avec votre adresse e-mail et votre mot de passe.')
+@section('title', 'Connexion du personnel')
+@section('heading', 'Espace du personnel')
+@section('subtitle', 'Administrateurs et responsables, connectez-vous avec votre adresse e-mail et votre mot de passe.')
 
 @section('content')
     <form method="POST" action="{{ route('admin.login.store') }}" class="space-y-5">
@@ -32,4 +32,10 @@
             Se connecter
         </button>
     </form>
+@endsection
+
+@section('footer')
+    <a href="{{ route('public.catalogue.index') }}" class="font-medium text-[color:var(--color-primary)] underline underline-offset-2">
+        Retour au catalogue
+    </a>
 @endsection

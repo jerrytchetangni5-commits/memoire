@@ -47,7 +47,7 @@ class EtudiantsEneamSeeder extends Seeder
 
         foreach ($etudiants as $i => $data) {
             $email = $i === 0
-                ? 'ligopa1596@afronewz.com'
+                ? 'yofida3098@bankours.com'
                 : Str::slug($data['prenom']).'.'.Str::slug($data['nom']).'@eneam.bj';
 
             EtudiantEneam::updateOrCreate(

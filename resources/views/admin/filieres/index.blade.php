@@ -52,22 +52,29 @@
                                         >
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form
-                                            method="POST"
-                                            action="{{ route('admin.filieres.destroy', $filiere) }}"
-                                            onsubmit="return confirm('Supprimer cette filière ?')"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
-                                            <button
-                                                class="admin-icon-action admin-icon-action-danger"
-                                                type="submit"
-                                                aria-label="Supprimer la filière {{ $filiere->nom }}"
-                                                title="Supprimer"
+                                        @if ($filiere->users_count === 0 && $filiere->memoires_count === 0)
+                                            <form
+                                                method="POST"
+                                                action="{{ route('admin.filieres.destroy', $filiere) }}"
+                                                onsubmit="return confirm('Supprimer cette filière ?')"
                                             >
-                                                <i class="bi bi-trash3"></i>
-                                            </button>
-                                        </form>
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    class="admin-icon-action admin-icon-action-danger"
+                                                    type="submit"
+                                                    aria-label="Supprimer la filière {{ $filiere->nom }}"
+                                                    title="Supprimer"
+                                                >
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="admin-status-badge admin-status-muted" title="Cette filière est utilisée par des comptes ou des mémoires">
+                                                <span></span>
+                                                Utilisée
+                                            </span>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

@@ -44,6 +44,11 @@
                     <p class="text-sm text-slate-700">
                         Visible dans le catalogue à partir du {{ $memoire->date_embargo->format('d/m/Y') }}.
                     </p>
+                @elseif ($memoire->statut === 'valide')
+                    <p class="text-sm text-slate-700">Ce mémoire est disponible dans le catalogue.</p>
+                    <a href="{{ route('public.catalogue.show', $memoire) }}" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-500 bg-white px-4 text-sm font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50">
+                        Voir dans le catalogue <x-icone name="external-link" class="size-4" />
+                    </a>
                 @endif
 
                 @if ($memoire->telechargement_autorise)

@@ -3,9 +3,9 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminLoginController;
 use App\Http\Controllers\Admin\AnneeAcademiqueController;
+use App\Http\Controllers\Admin\AnnuaireController;
 use App\Http\Controllers\Admin\EmbargoSettingsController;
 use App\Http\Controllers\Admin\FiliereController;
-use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
 use App\Http\Controllers\Admin\UtilisateurController;
 use App\Http\Controllers\Auth\StudentLoginController;
 use App\Http\Controllers\Auth\StudentRegisterController;
@@ -18,6 +18,7 @@ use App\Http\Controllers\Publique\LectureController;
 use App\Http\Controllers\Publique\LectureProgressController;
 use App\Http\Controllers\Publique\PaiementController;
 use App\Http\Controllers\Responsable\DepotController as ResponsableDepotController;
+use App\Http\Controllers\Responsable\ResponsableDashboardController;
 use App\Http\Controllers\Responsable\WebValidationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -28,11 +29,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ->middleware('throttle:5,1')
         ->name('login.store');
 
-    Route::middleware('role:admin,responsable')
+    Route::middleware('role:admin')
         ->get('/', AdminDashboardController::class)
         ->name('dashboard');
 
     Route::middleware('role:admin')->group(function () {
+        Route::resource('annuaire', AnnuaireController::class)
+            ->except('show')
+            ->parameters(['annuaire' => 'etudiantEneam']);
         Route::resource('filieres', FiliereController::class)
             ->except('show')
             ->parameters(['filieres' => 'filiere']);
@@ -46,10 +50,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('utilisateurs.index');
         Route::get('/utilisateurs/creer', [UtilisateurController::class, 'create'])->name('utilisateurs.create');
         Route::post('/utilisateurs', [UtilisateurController::class, 'store'])->name('utilisateurs.store');
+        Route::get('/utilisateurs/{user}/modifier', [UtilisateurController::class, 'edit'])->name('utilisateurs.edit');
+        Route::put('/utilisateurs/{user}', [UtilisateurController::class, 'update'])->name('utilisateurs.update');
         Route::patch('/utilisateurs/{user}/statut', [UtilisateurController::class, 'toggleStatus'])
             ->name('utilisateurs.statut');
-        Route::get('/memoires/deposer', [AdminMemoireController::class, 'create'])->name('memoires.create');
-        Route::post('/memoires/deposer', [AdminMemoireController::class, 'store'])->name('memoires.store');
     });
 
     Route::post('/deconnexion', [AdminLoginController::class, 'destroy'])
@@ -61,6 +65,7 @@ Route::middleware('role:responsable')
     ->prefix('responsable')
     ->name('responsable.')
     ->group(function () {
+        Route::get('/', ResponsableDashboardController::class)->name('dashboard');
         Route::get('/validations', [WebValidationController::class, 'index'])->name('validations.index');
         Route::get('/validations/{memoire}', [WebValidationController::class, 'show'])->name('validations.show');
         Route::get('/validations/{memoire}/fichier', [WebValidationController::class, 'fichier'])
@@ -81,7 +86,17 @@ Route::middleware('role:responsable')
 
 // Accueil : catalogue public ; les étudiants connectés conservent l'accès à leur ancien espace.
 Route::get('/', function (Request $request) {
-    if ($request->user()?->role === 'etudiant') {
+    $role = $request->user()?->role;
+
+    if ($role === 'admin') {
+        return redirect()->route('admin.dashboard');
+    }
+
+    if ($role === 'responsable') {
+        return redirect()->route('responsable.dashboard');
+    }
+
+    if ($role === 'etudiant') {
         return redirect()->route('etudiant.catalogue.index');
     }
 

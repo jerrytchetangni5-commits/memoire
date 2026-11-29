@@ -1,19 +1,28 @@
 @php
-    $estConnecte = auth()->check();
-    $estEtudiant = $estConnecte && auth()->user()->role === 'etudiant';
+    $utilisateur = auth()->user();
+    $estConnecte = $utilisateur !== null;
+    $estEtudiant = $utilisateur?->role === 'etudiant';
+    $estPersonnel = in_array($utilisateur?->role, ['admin', 'responsable'], true);
     $notificationsNonLues = $estEtudiant ? auth()->user()->unreadNotifications()->count() : 0;
 
     $liens = [
-        ['route' => 'public.catalogue.index', 'actif' => ['public.catalogue.*'], 'icone' => 'book-open', 'texte' => 'Catalogue'],
+        ['route' => 'public.catalogue.index', 'actif' => ['public.catalogue.*', 'etudiant.catalogue.*'], 'icone' => 'book-open', 'texte' => 'Catalogue'],
     ];
 
-    if ($estConnecte) {
+    if ($estEtudiant) {
         $liens = array_merge($liens, [
             ['route' => 'etudiant.depots.index', 'actif' => ['etudiant.depots.index', 'etudiant.depots.show'], 'icone' => 'file-text', 'texte' => 'Mes dépôts'],
             ['route' => 'etudiant.depots.create', 'actif' => ['etudiant.depots.create'], 'icone' => 'upload', 'texte' => 'Déposer un mémoire'],
             ['route' => 'etudiant.favoris.index', 'actif' => ['etudiant.favoris.*'], 'icone' => 'heart', 'texte' => 'Favoris'],
             ['route' => 'etudiant.historique', 'actif' => ['etudiant.historique'], 'icone' => 'history', 'texte' => 'Historique'],
         ]);
+    } elseif ($estPersonnel) {
+        $liens[] = [
+            'route' => $utilisateur->role === 'admin' ? 'admin.dashboard' : 'responsable.dashboard',
+            'actif' => [$utilisateur->role === 'admin' ? 'admin.*' : 'responsable.*'],
+            'icone' => 'log-in',
+            'texte' => $utilisateur->role === 'admin' ? 'Administration' : 'Espace responsable',
+        ];
     }
 
     if ($estEtudiant) {
@@ -22,6 +31,7 @@
 
     $classeLien = 'flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200';
     $classeBouton = 'flex items-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]';
+    $routeDeconnexion = $estPersonnel ? 'admin.logout' : 'logout';
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -49,7 +59,7 @@
             </a>
 
             {{-- Navigation large écran (bascule plus tôt pour un visiteur : il a moins de liens) --}}
-            <nav aria-label="Navigation principale" class="{{ $estConnecte ? 'hidden xl:flex' : 'hidden md:flex' }} items-center gap-1">
+            <nav aria-label="Navigation principale" class="{{ $estEtudiant || $estPersonnel ? 'hidden xl:flex' : 'hidden md:flex' }} items-center gap-1">
                 @foreach ($liens as $lien)
                     @php $actif = request()->routeIs(...$lien['actif']); @endphp
                     <a
@@ -69,7 +79,7 @@
 
                 @if ($estConnecte)
                     {{-- Action sensible séparée de la navigation --}}
-                    <form method="POST" action="{{ route('logout') }}" class="ml-3 border-l border-slate-300 pl-3">
+                    <form method="POST" action="{{ route($routeDeconnexion) }}" class="ml-3 border-l border-slate-300 pl-3">
                         @csrf
                         <button type="submit" class="{{ $classeLien }} h-11 cursor-pointer text-slate-700 hover:bg-slate-100">
                             <x-icone name="log-out" class="size-5" />
@@ -91,7 +101,7 @@
             </nav>
 
             {{-- Menu replié sur petits écrans (sans JavaScript : <details>) --}}
-            <details id="menu-mobile" class="group {{ $estConnecte ? 'xl:hidden' : 'md:hidden' }}">
+            <details id="menu-mobile" class="group {{ $estEtudiant || $estPersonnel ? 'xl:hidden' : 'md:hidden' }}">
                 <summary class="flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-500 px-3 text-sm font-medium text-slate-800 [&::-webkit-details-marker]:hidden">
                     <x-icone name="menu" class="size-5 group-open:hidden" />
                     <x-icone name="x" class="hidden size-5 group-open:block" />
@@ -118,7 +128,7 @@
                         @endforeach
 
                         @if ($estConnecte)
-                            <form method="POST" action="{{ route('logout') }}" class="mt-2 border-t border-slate-300 pt-2">
+                            <form method="POST" action="{{ route($routeDeconnexion) }}" class="mt-2 border-t border-slate-300 pt-2">
                                 @csrf
                                 <button type="submit" class="{{ $classeLien }} h-12 w-full cursor-pointer text-slate-700 hover:bg-slate-100">
                                     <x-icone name="log-out" class="size-5" />

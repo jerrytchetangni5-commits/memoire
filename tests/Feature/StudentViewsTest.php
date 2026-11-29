@@ -63,6 +63,43 @@ class StudentViewsTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_staff_see_staff_navigation_not_student_actions_on_public_pages(): void
+    {
+        foreach (['admin', 'responsable'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+
+            $this->actingAs($user)
+                ->get(route('public.catalogue.index'))
+                ->assertOk()
+                ->assertSeeText($role === 'admin' ? 'Administration' : 'Espace responsable')
+                ->assertDontSeeText('Mes dépôts')
+                ->assertDontSeeText('Favoris')
+                ->assertSee('/admin/deconnexion');
+        }
+    }
+
+    public function test_only_students_see_favorite_actions_on_a_public_memoire(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
+        $memoire = Memoire::create([
+            'titre' => 'Mémoire public',
+            'resume' => 'Résumé de démonstration',
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/public.pdf',
+            'statut' => 'valide',
+        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('public.catalogue.show', $memoire))
+            ->assertOk()
+            ->assertDontSeeText('Ajouter aux favoris')
+            ->assertDontSeeText('Retirer des favoris')
+            ->assertSee('/admin/deconnexion');
+    }
+
     public function test_catalogue_shows_and_searches_manual_authors_without_student_accounts(): void
     {
         $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);

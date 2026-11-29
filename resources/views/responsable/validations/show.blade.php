@@ -4,6 +4,12 @@
 @section('heading', 'Examiner un mémoire')
 
 @section('content')
+    @php
+        $prenomAuteur = $memoire->auteur_prenom ?: ($memoire->etudiant?->prenom ?? '');
+        $nomAuteur = $memoire->auteur_nom ?: ($memoire->etudiant?->nom ?? '');
+        $auteur = trim($prenomAuteur.' '.$nomAuteur);
+    @endphp
+
     <div class="admin-screen admin-review-page">
         @error('statut')
             <div class="alert alert-danger" role="alert">{{ $message }}</div>
@@ -35,7 +41,15 @@
                     <div class="admin-panel-body">
                         <div class="admin-review-summary">
                             <h3><i class="bi bi-text-paragraph"></i> Résumé</h3>
-                            <p class="text-break">{{ $memoire->resume }}</p>
+                            <p class="text-break whitespace-pre-line">{{ $memoire->resume }}</p>
+                        </div>
+
+                        <div class="admin-review-detail">
+                            <h3>Auteur{{ $memoire->autres_auteurs ? 's' : '' }}</h3>
+                            <p>{{ $auteur !== '' ? $auteur : 'Auteur non renseigné' }}</p>
+                            @if ($memoire->autres_auteurs)
+                                <p class="mt-1">Co-auteurs : {{ $memoire->autres_auteurs }}</p>
+                            @endif
                         </div>
 
                         @if ($memoire->mots_cles)
@@ -52,14 +66,17 @@
                             </div>
                         @endif
 
+                        <x-pdf-reader
+                            :title="'Lecture du mémoire : '.$memoire->titre"
+                            :pdf-url="route('responsable.validations.fichier', $memoire)"
+                        />
                         <a
                             class="admin-secondary-link admin-pdf-link"
                             href="{{ route('responsable.validations.fichier', $memoire) }}"
                             target="_blank"
                             rel="noopener"
                         >
-                            <i class="bi bi-file-earmark-pdf"></i> Consulter le fichier PDF
-                            <i class="bi bi-box-arrow-up-right"></i>
+                            <i class="bi bi-box-arrow-up-right"></i> Ouvrir le PDF dans un nouvel onglet
                         </a>
                     </div>
                 </section>
@@ -76,16 +93,29 @@
                     </header>
                     <div class="admin-panel-body">
                         <dl class="admin-student-details">
-                            <dt>Déposant</dt>
-                            <dd>{{ $memoire->etudiant->name }}</dd>
-                            <dt>Matricule</dt>
-                            <dd>{{ $memoire->etudiant->matricule ?? '—' }}</dd>
-                            <dt>E-mail</dt>
-                            <dd class="text-break">{{ $memoire->etudiant->email }}</dd>
+                            @if ($memoire->etudiant)
+                                <dt>Déposant</dt>
+                                <dd>{{ $memoire->etudiant->name }}</dd>
+                                <dt>Matricule</dt>
+                                <dd>{{ $memoire->etudiant->matricule ?? '—' }}</dd>
+                                <dt>E-mail</dt>
+                                <dd class="text-break">{{ $memoire->etudiant->email }}</dd>
+                            @else
+                                <dt>Auteur déclaré</dt>
+                                <dd>{{ $auteur !== '' ? $auteur : 'Auteur non renseigné' }}</dd>
+                                <dt>Compte étudiant</dt>
+                                <dd>Aucun compte associé à cette archive.</dd>
+                            @endif
                             <dt>Filière</dt>
                             <dd>{{ $memoire->filiere->nom }} ({{ $memoire->filiere->code }})</dd>
                             <dt>Année académique</dt>
                             <dd>{{ $memoire->anneeAcademique->libelle }}</dd>
+                            @if ($memoire->autres_auteurs)
+                                <dt>Co-auteurs</dt>
+                                <dd>{{ $memoire->autres_auteurs }}</dd>
+                            @endif
+                            <dt>Téléchargement public</dt>
+                            <dd>{{ $memoire->telechargement_autorise ? 'Autorisé après publication' : 'Non autorisé' }}</dd>
                             <dt>Déposé le</dt>
                             <dd>{{ $memoire->created_at->format('d/m/Y à H:i') }}</dd>
                         </dl>
@@ -120,7 +150,7 @@
                     <div class="admin-panel-body">
                         <span class="admin-action-icon"><i class="bi bi-check2-circle"></i></span>
                         <h2>Le dossier est conforme ?</h2>
-                        <p>La validation rendra ce mémoire consultable dans le catalogue.</p>
+                        <p>La publication sera programmée selon le délai d’embargo défini par l’administration.</p>
                         <button class="admin-action-submit" type="submit">Valider et publier</button>
                     </div>
                 </form>
@@ -135,7 +165,8 @@
                     @method('PATCH')
                     <div class="admin-panel-body">
                         <span class="admin-action-icon"><i class="bi bi-exclamation-circle"></i></span>
-                        <h2>Signaler une correction</h2>
+                        <h2>Rejeter ce mémoire</h2>
+                        <p>Le motif obligatoire sera transmis au déposant.</p>
                         <label class="admin-form-label" for="motif_rejet">Motif du rejet</label>
                         <textarea
                             class="form-control admin-form-control @error('motif_rejet') is-invalid @enderror"

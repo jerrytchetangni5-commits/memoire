@@ -13,8 +13,37 @@ class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_dashboard_shows_memoire_stats_and_filiere_chart_data(): void
+    public function test_admin_dashboard_only_exposes_administration_tools(): void
     {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Déconnexion')
+            ->assertSeeText('Administration de la plateforme')
+            ->assertSee(route('admin.embargo.edit'))
+            ->assertSee(route('admin.annuaire.index'))
+            ->assertSee(route('admin.filieres.index'))
+            ->assertSee(route('admin.annees-academiques.index'))
+            ->assertSee(route('admin.utilisateurs.index'))
+            ->assertDontSee(route('responsable.validations.index'))
+            ->assertDontSeeText('Mémoires par filière')
+            ->assertDontSeeText('À traiter')
+            ->assertDontSeeText('Comptes actifs')
+            ->assertViewHas('comptesActifs', 1)
+            ->assertViewMissing('stats')
+            ->assertViewMissing('chartData');
+
+        $this->get('/admin/memoires/deposer')->assertNotFound();
+        $this->get(route('responsable.validations.index'))->assertForbidden();
+        $this->getJson('/api/validation/memoires')->assertForbidden();
+        $this->getJson('/api/memoires')->assertForbidden();
+    }
+
+    public function test_responsable_dashboard_shows_validation_stats_and_hides_admin_tools(): void
+    {
+        $responsable = User::factory()->create(['role' => 'responsable']);
         $admin = User::factory()->create(['role' => 'admin']);
         $informatique = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
         $gestion = Filiere::create(['code' => 'GEST', 'nom' => 'Gestion']);
@@ -29,64 +58,60 @@ class AdminDashboardTest extends TestCase
         $this->createMemoire($student, $gestion, $annee, 'en_verification');
         $this->createMemoire($student, $gestion, $annee, 'rejete');
 
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard'))
+        $this->actingAs($responsable)
+            ->get(route('responsable.dashboard'))
             ->assertOk()
-            ->assertSeeText('Déconnexion')
-            ->assertSee(route('admin.embargo.edit'))
-            ->assertSee(route('admin.memoires.create'))
-            ->assertSee(route('admin.utilisateurs.index'))
-            ->assertDontSee(route('responsable.validations.index'))
+            ->assertSeeText('Mémoires déposés')
+            ->assertSeeText('Mémoires par filière')
+            ->assertSeeText('Déposer un mémoire')
+            ->assertSee(route('responsable.validations.index'))
+            ->assertSee(route('responsable.depots.index'))
             ->assertViewHas('stats', fn (array $stats): bool => $stats === [
                 'total' => 4,
                 'a_traiter' => 2,
                 'valides' => 1,
                 'rejetes' => 1,
-                'utilisateurs_actifs' => 2,
             ])
             ->assertViewHas('chartData', fn (array $chartData): bool => $chartData === [
                 'labels' => ['Gestion', 'Informatique'],
                 'values' => [2, 2],
-            ]);
-    }
-
-    public function test_responsable_navigation_does_not_show_admin_only_pages(): void
-    {
-        $responsable = User::factory()->create(['role' => 'responsable']);
-
-        $this->actingAs($responsable)
-            ->get(route('admin.dashboard'))
-            ->assertOk()
-            ->assertSeeText('Déposer un mémoire')
-            ->assertSee(route('responsable.validations.index'))
-            ->assertSee(route('responsable.depots.index'))
+            ])
             ->assertDontSeeText('Filières')
             ->assertDontSee(route('admin.filieres.index'))
             ->assertDontSee(route('admin.annees-academiques.index'))
             ->assertDontSee(route('admin.embargo.edit'))
-            ->assertDontSee(route('admin.memoires.create'))
             ->assertDontSee(route('admin.utilisateurs.index'));
+
+        $this->get(route('admin.dashboard'))->assertForbidden();
     }
 
-    public function test_admin_dashboard_handles_an_empty_catalogue(): void
+    public function test_responsable_dashboard_handles_an_empty_catalogue(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $responsable = User::factory()->create(['role' => 'responsable']);
 
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard'))
+        $this->actingAs($responsable)
+            ->get(route('responsable.dashboard'))
             ->assertOk()
             ->assertViewHas('stats', fn (array $stats): bool => $stats === [
                 'total' => 0,
                 'a_traiter' => 0,
                 'valides' => 0,
                 'rejetes' => 0,
-                'utilisateurs_actifs' => 1,
             ])
             ->assertViewHas('chartData', fn (array $chartData): bool => $chartData === [
                 'labels' => [],
                 'values' => [],
             ])
-            ->assertSeeText('Aucune filière n’est encore enregistrée.');
+            ->assertSeeText('La répartition apparaîtra lorsque des filières et des mémoires seront enregistrés.');
+    }
+
+    public function test_root_redirects_staff_to_their_own_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $responsable = User::factory()->create(['role' => 'responsable']);
+
+        $this->actingAs($admin)->get('/')->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($responsable)->get('/')->assertRedirect(route('responsable.dashboard'));
     }
 
     private function createMemoire(

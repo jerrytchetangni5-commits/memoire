@@ -55,77 +55,12 @@ if (userRoleSelect instanceof HTMLSelectElement) {
     const updateRequiredFields = () => {
         roleDependentFields.forEach((field) => {
             const requiredRoles = field.dataset.requiredRoles.split(',');
-            field.required = requiredRoles.includes(userRoleSelect.value);
+            const hasExistingValue = field.dataset.optionalIfExisting === 'true'
+                && field.dataset.hasExistingValue === 'true';
+            field.required = requiredRoles.includes(userRoleSelect.value) && !hasExistingValue;
         });
     };
 
     userRoleSelect.addEventListener('change', updateRequiredFields);
     updateRequiredFields();
-}
-
-const authorUserSelect = document.querySelector('[data-author-user]');
-
-if (authorUserSelect instanceof HTMLSelectElement) {
-    const authorFields = document.querySelector('[data-author-fields]');
-    const authorHelp = document.querySelector('[data-author-help]');
-    const authorInputs = document.querySelectorAll('[data-required-without-user]');
-
-    const updateAuthorFields = () => {
-        const hasLinkedStudent = authorUserSelect.value !== '';
-
-        if (authorFields instanceof HTMLElement) {
-            authorFields.hidden = hasLinkedStudent;
-        }
-        if (authorHelp instanceof HTMLElement) {
-            authorHelp.hidden = hasLinkedStudent;
-        }
-
-        authorInputs.forEach((field) => {
-            field.required = !hasLinkedStudent;
-        });
-    };
-
-    authorUserSelect.addEventListener('change', updateAuthorFields);
-    updateAuthorFields();
-}
-
-const archiveFileInput = document.querySelector('[data-archive-file]');
-const archiveDropzone = document.querySelector('[data-archive-dropzone]');
-const archiveFileName = document.querySelector('[data-archive-file-name]');
-
-if (
-    archiveFileInput instanceof HTMLInputElement
-    && archiveDropzone instanceof HTMLElement
-    && archiveFileName instanceof HTMLElement
-) {
-    const updateArchiveFileName = () => {
-        const selectedFile = archiveFileInput.files?.[0];
-        archiveFileName.textContent = selectedFile?.name ?? 'Glissez votre PDF ici';
-    };
-
-    archiveFileInput.addEventListener('change', updateArchiveFileName);
-
-    archiveDropzone.addEventListener('dragover', (event) => {
-        event.preventDefault();
-        archiveDropzone.classList.add('is-dragover');
-    });
-
-    archiveDropzone.addEventListener('dragleave', (event) => {
-        if (event.relatedTarget instanceof Node && archiveDropzone.contains(event.relatedTarget)) {
-            return;
-        }
-
-        archiveDropzone.classList.remove('is-dragover');
-    });
-
-    archiveDropzone.addEventListener('drop', (event) => {
-        event.preventDefault();
-        archiveDropzone.classList.remove('is-dragover');
-
-        const droppedFiles = event.dataTransfer?.files;
-        if (droppedFiles && droppedFiles.length > 0) {
-            archiveFileInput.files = droppedFiles;
-            archiveFileInput.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-    });
 }

@@ -20,7 +20,7 @@ class AdminLoginController extends Controller
         if (Auth::check()) {
             abort_unless(in_array(Auth::user()->role, self::ROLES, true), 403, 'Accès réservé.');
 
-            return redirect()->route('admin.dashboard');
+            return redirect()->route($this->dashboardRoute(Auth::user()));
         }
 
         return view('admin.login');
@@ -31,7 +31,7 @@ class AdminLoginController extends Controller
         if (Auth::check()) {
             abort_unless(in_array(Auth::user()->role, self::ROLES, true), 403, 'Accès réservé.');
 
-            return redirect()->route('admin.dashboard');
+            return redirect()->route($this->dashboardRoute(Auth::user()));
         }
 
         $credentials = $request->validate([
@@ -54,7 +54,7 @@ class AdminLoginController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.dashboard'));
+        return redirect()->intended(route($this->dashboardRoute($user)));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -64,5 +64,10 @@ class AdminLoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');
+    }
+
+    private function dashboardRoute(User $user): string
+    {
+        return $user->role === 'responsable' ? 'responsable.dashboard' : 'admin.dashboard';
     }
 }

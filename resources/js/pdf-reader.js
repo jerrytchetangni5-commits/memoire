@@ -19,6 +19,7 @@ function initializeReader(root) {
     const pageCount = root.querySelector('[data-pdf-page-count]');
     const previous = root.querySelector('[data-pdf-previous]');
     const next = root.querySelector('[data-pdf-next]');
+    const progressUrl = root.dataset.progressUrl;
 
     let viewer;
     let currentLocation;
@@ -42,7 +43,7 @@ function initializeReader(root) {
     }
 
     async function saveProgress(keepalive) {
-        if (!currentLocation || restoring) {
+        if (!progressUrl || !currentLocation || restoring) {
             return;
         }
 
@@ -58,7 +59,7 @@ function initializeReader(root) {
         }
 
         try {
-            const response = await fetch(root.dataset.progressUrl, {
+            const response = await fetch(progressUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
                 keepalive,
@@ -146,9 +147,11 @@ function initializeReader(root) {
                 });
             }
 
-            status.textContent = hasSavedProgress
-                ? 'Reprise à votre dernière position de lecture.'
-                : 'Votre progression sera enregistrée automatiquement.';
+            status.textContent = !progressUrl
+                ? 'Document chargé.'
+                : hasSavedProgress
+                    ? 'Reprise à votre dernière position de lecture.'
+                    : 'Votre progression sera enregistrée automatiquement.';
         } catch (reason) {
             console.error('Unable to load PDF document.', reason);
             status.textContent = 'Erreur de chargement du document.';

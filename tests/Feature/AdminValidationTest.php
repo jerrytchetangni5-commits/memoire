@@ -167,6 +167,41 @@ class AdminValidationTest extends TestCase
             ->assertViewHas('memoires', fn ($memoires): bool => $memoires->total() === 0);
     }
 
+    public function test_responsable_can_review_an_archive_without_a_student_account(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('memoires/archive.pdf', '%PDF-1.4 test');
+
+        $responsable = User::factory()->create(['role' => 'responsable', 'actif' => true]);
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
+        $memoire = Memoire::create([
+            'titre' => 'Archive sans compte étudiant',
+            'resume' => 'Résumé de l’archive.',
+            'auteur_nom' => 'Tchibozo',
+            'auteur_prenom' => 'Nadège',
+            'autres_auteurs' => 'Doe Jane',
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/archive.pdf',
+            'statut' => 'soumis',
+        ]);
+
+        $this->actingAs($responsable)
+            ->get(route('responsable.validations.index'))
+            ->assertOk()
+            ->assertSeeText('Nadège Tchibozo')
+            ->assertSeeText('Aucun compte étudiant associé');
+
+        $this->get(route('responsable.validations.show', $memoire))
+            ->assertOk()
+            ->assertSeeText('Aucun compte associé à cette archive.')
+            ->assertSeeText('Co-auteurs : Doe Jane')
+            ->assertSee('data-pdf-reader', false)
+            ->assertSee('data-progress-url=""', false)
+            ->assertDontSeeText('La validation rendra ce mémoire consultable dans le catalogue.');
+    }
+
     private function createStudent(Filiere $filiere, string $matricule = '12345678'): User
     {
         return User::create([

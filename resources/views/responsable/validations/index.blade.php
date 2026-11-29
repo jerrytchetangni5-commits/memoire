@@ -47,12 +47,19 @@
                     </thead>
                     <tbody>
                         @forelse ($memoires as $memoire)
+                            @php
+                                $prenomAuteur = $memoire->auteur_prenom ?: ($memoire->etudiant?->prenom ?? '');
+                                $nomAuteur = $memoire->auteur_nom ?: ($memoire->etudiant?->nom ?? '');
+                                $auteur = trim($prenomAuteur.' '.$nomAuteur);
+                            @endphp
                             <tr>
                                 <td class="admin-table-primary">{{ $memoire->titre }}</td>
                                 <td>
-                                    {{ $memoire->etudiant->name }}
-                                    @if ($memoire->etudiant->matricule)
+                                    {{ $memoire->etudiant?->name ?? ($auteur !== '' ? $auteur : 'Auteur non renseigné') }}
+                                    @if ($memoire->etudiant?->matricule)
                                         <span class="admin-table-secondary">{{ $memoire->etudiant->matricule }}</span>
+                                    @elseif (! $memoire->etudiant)
+                                        <span class="admin-table-secondary">Aucun compte étudiant associé</span>
                                     @endif
                                 </td>
                                 <td>{{ $memoire->filiere->nom }}</td>

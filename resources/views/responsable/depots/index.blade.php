@@ -2,6 +2,7 @@
 
 @section('title', 'Mes dépôts')
 @section('heading', 'Mes dépôts')
+@section('subtitle', 'Consultez l’avancement des mémoires que vous avez déposés.')
 
 @section('content')
     <div class="admin-screen">
@@ -48,7 +49,14 @@
                                         'valide' => 'green',
                                         default => 'red',
                                     } }}">
-                                        <span></span>{{ str_replace('_', ' ', ucfirst($memoire->statut)) }}
+                                        <span></span>
+                                        {{ match ($memoire->statut) {
+                                            'soumis' => 'Soumis',
+                                            'en_verification' => 'En vérification',
+                                            'valide' => 'Validé',
+                                            'rejete' => 'Rejeté',
+                                            default => 'Statut inconnu',
+                                        } }}
                                     </span>
                                 </td>
                                 <td>{{ $memoire->created_at->format('d/m/Y H:i') }}</td>

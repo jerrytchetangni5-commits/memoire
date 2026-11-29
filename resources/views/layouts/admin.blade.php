@@ -1,13 +1,15 @@
 @php
+    $isAdmin = Auth::user()->role === 'admin';
+    $dashboardRoute = $isAdmin ? 'admin.dashboard' : 'responsable.dashboard';
     $liens = [
-        ['route' => 'admin.dashboard', 'actif' => ['admin.dashboard'], 'icone' => 'speedometer2', 'texte' => 'Dashboard'],
+        ['route' => $dashboardRoute, 'actif' => [$dashboardRoute], 'icone' => 'speedometer2', 'texte' => 'Tableau de bord'],
     ];
 
-    if (Auth::user()->role === 'admin') {
+    if ($isAdmin) {
+        $liens[] = ['route' => 'admin.annuaire.index', 'actif' => ['admin.annuaire.*'], 'icone' => 'person-vcard', 'texte' => 'Annuaire ENEAM'];
         $liens[] = ['route' => 'admin.filieres.index', 'actif' => ['admin.filieres.*'], 'icone' => 'diagram-3', 'texte' => 'Filières'];
         $liens[] = ['route' => 'admin.annees-academiques.index', 'actif' => ['admin.annees-academiques.*'], 'icone' => 'calendar3', 'texte' => 'Années'];
         $liens[] = ['route' => 'admin.embargo.edit', 'actif' => ['admin.embargo.*'], 'icone' => 'hourglass-split', 'texte' => 'Embargo'];
-        $liens[] = ['route' => 'admin.memoires.create', 'actif' => ['admin.memoires.*'], 'icone' => 'cloud-upload', 'texte' => 'Archives'];
         $liens[] = ['route' => 'admin.utilisateurs.index', 'actif' => ['admin.utilisateurs.*'], 'icone' => 'people', 'texte' => 'Comptes'];
     } else {
         $liens[] = ['route' => 'responsable.validations.index', 'actif' => ['responsable.validations.*'], 'icone' => 'clipboard-check', 'texte' => 'Validations'];
@@ -33,7 +35,7 @@
 
     <header class="admin-site-header">
         <div class="admin-site-header-inner">
-            <a class="admin-brand" href="{{ route('admin.dashboard') }}">
+            <a class="admin-brand" href="{{ route($dashboardRoute) }}">
                 <span class="admin-brand-mark">ENEAM</span>
                 <span class="admin-brand-name">Bibliothèque des mémoires</span>
             </a>
@@ -107,7 +109,7 @@
         @endforeach
 
         <div class="admin-main-heading">
-            <h1>@yield('heading', 'Dashboard admin')</h1>
+            <h1>@yield('heading', Auth::user()->role === 'admin' ? 'Administration' : 'Espace responsable')</h1>
         </div>
 
         @yield('content')
