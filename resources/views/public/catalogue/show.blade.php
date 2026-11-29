@@ -204,13 +204,18 @@
                                     id="transaction_id_manuel"
                                     name="transaction_id"
                                     type="text"
+                                    inputmode="numeric"
+                                    pattern="[0-9]+"
                                     autocomplete="off"
                                     spellcheck="false"
                                     required
-                                    aria-describedby="aide-reference"
+                                    aria-describedby="aide-numero-recu"
                                     class="{{ $champ }} font-mono"
                                 >
-                                <p id="aide-reference" class="text-sm text-slate-600">Référence de transaction reçue de FedaPay après le paiement.</p>
+                                <p id="aide-numero-recu" class="text-sm text-slate-600">
+                                    <span class="font-medium">Numéro du reçu FedaPay, chiffres uniquement.</span>
+                                    Pour un reçu comme FEDAR-12345, saisissez 12345.
+                                </p>
                                 <button type="submit" data-loading="Vérification…" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-lg border border-slate-500 bg-white px-5 text-base font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
                                     Vérifier mon paiement
                                 </button>

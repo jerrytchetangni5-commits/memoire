@@ -36,6 +36,7 @@
     <header class="admin-site-header">
         <div class="admin-site-header-inner">
             <a class="admin-brand" href="{{ route($dashboardRoute) }}">
+                <img src="{{ asset('image/eneamlogo.jpg') }}" alt="Logo ENEAM" width="40" height="40" class="admin-brand-logo">
                 <span class="admin-brand-mark">ENEAM</span>
                 <span class="admin-brand-name">Bibliothèque des mémoires</span>
             </a>

@@ -39,7 +39,3 @@
         </button>
     </form>
 @endsection
-
-@section('footer')
-    <a href="{{ route('login') }}" class="font-medium text-[color:var(--color-primary)] underline underline-offset-2">Modifier le matricule</a>
-@endsection

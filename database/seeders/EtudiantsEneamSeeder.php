@@ -22,7 +22,13 @@ class EtudiantsEneamSeeder extends Seeder
         ])->map(fn ($f) => Filiere::firstOrCreate(['code' => $f['code']], ['nom' => $f['nom']]));
 
         $etudiants = [
-            ['nom' => 'Tchetangni', 'prenom' => 'Jerry', 'matricule' => '11408325'],
+            [
+                'nom' => 'Tchetangni',
+                'prenom' => 'Jerry',
+                'matricule' => '11408325',
+                'email' => 'jerrytchetangni5@gmail.com',
+                'filiere_code' => 'IG',
+            ],
             ['nom' => 'Adjovi', 'prenom' => 'Komlan', 'matricule' => '20230001'],
             ['nom' => 'Houngbo', 'prenom' => 'Affoué', 'matricule' => '20230002'],
             ['nom' => 'Dossou', 'prenom' => 'Rachidatou', 'matricule' => '20230003'],
@@ -43,12 +49,20 @@ class EtudiantsEneamSeeder extends Seeder
             ['nom' => 'Tchibozo', 'prenom' => 'Nadège', 'matricule' => '20230018'],
             ['nom' => 'Vigan', 'prenom' => 'Olivier', 'matricule' => '20230019'],
             ['nom' => 'Zinsou', 'prenom' => 'Prisca', 'matricule' => '20230020'],
+            [
+                'nom' => 'Akpamoli',
+                'prenom' => 'Maribelle',
+                'matricule' => '13557524',
+                'email' => 'maribelleakpamoli@gmail.com',
+                'filiere_code' => 'IG',
+            ],
         ];
 
         foreach ($etudiants as $i => $data) {
-            $email = $i === 0
-                ? 'yofida3098@bankours.com'
-                : Str::slug($data['prenom']).'.'.Str::slug($data['nom']).'@eneam.bj';
+            $email = $data['email'] ?? Str::slug($data['prenom']).'.'.Str::slug($data['nom']).'@eneam.bj';
+            $filiere = isset($data['filiere_code'])
+                ? $filieres->firstWhere('code', $data['filiere_code'])
+                : $filieres[$i % $filieres->count()];
 
             EtudiantEneam::updateOrCreate(
                 ['matricule' => $data['matricule']],
@@ -56,7 +70,7 @@ class EtudiantsEneamSeeder extends Seeder
                     'email' => $email,
                     'nom' => $data['nom'],
                     'prenom' => $data['prenom'],
-                    'filiere_id' => $filieres[$i % $filieres->count()]->id,
+                    'filiere_id' => $filiere->id,
                 ]
             );
         }

@@ -114,6 +114,22 @@
                                                     {{ $user->actif ? 'Désactiver' : 'Activer' }}
                                                 </button>
                                             </form>
+                                            <form
+                                                method="POST"
+                                                action="{{ route('admin.utilisateurs.destroy', $user) }}"
+                                                onsubmit="return confirm('Supprimer définitivement ce compte ? Les mémoires associés doivent être conservés : dans ce cas, désactivez plutôt le compte.')"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    class="admin-icon-action admin-icon-action-danger"
+                                                    type="submit"
+                                                    aria-label="Supprimer le compte de {{ $user->name }}"
+                                                    title="Supprimer"
+                                                >
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
                                         @endif
                                     </div>
                                 </td>

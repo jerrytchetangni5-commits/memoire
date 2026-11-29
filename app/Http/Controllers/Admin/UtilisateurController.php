@@ -186,4 +186,33 @@ class UtilisateurController extends Controller
             ? 'Le compte utilisateur a été activé.'
             : 'Le compte utilisateur a été désactivé.');
     }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            return back()->withErrors([
+                'user_action' => 'Vous ne pouvez pas supprimer le compte avec lequel vous êtes connecté.',
+            ]);
+        }
+
+        if ($user->role === 'admin' && $user->actif && User::query()
+            ->where('role', 'admin')
+            ->where('actif', true)
+            ->count() === 1) {
+            return back()->withErrors([
+                'user_action' => 'Le dernier compte administrateur actif ne peut pas être supprimé.',
+            ]);
+        }
+
+        if ($user->memoiresDeposes()->exists() || $user->memoiresValides()->exists()) {
+            return back()->withErrors([
+                'user_action' => 'Ce compte est associé à un ou plusieurs mémoires et ne peut pas être supprimé. Vous pouvez le désactiver.',
+            ]);
+        }
+
+        $user->delete();
+
+        return redirect()->route('admin.utilisateurs.index')
+            ->with('status', 'Le compte utilisateur a été supprimé.');
+    }
 }

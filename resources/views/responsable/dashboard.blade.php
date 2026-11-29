@@ -44,19 +44,19 @@
                 <div>
                     <p class="admin-panel-kicker">RÉPARTITION DES COLLECTIONS</p>
                     <h2>Mémoires par filière</h2>
-                    <p>Un aperçu des travaux archivés dans chaque parcours.</p>
+                    <p>Visualisez la part de chaque filière dans la collection.</p>
                 </div>
-                <span class="admin-panel-icon" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span>
+                <span class="admin-panel-icon" aria-hidden="true"><i class="bi bi-pie-chart"></i></span>
             </header>
             <div class="admin-panel-body">
                 @if ($chartData['labels'])
-                    <div class="admin-chart-wrap" style="height: {{ max(count($chartData['labels']) * 42, 240) }}px">
-                        <canvas id="memoires-par-filiere" aria-label="Nombre de mémoires par filière" role="img"></canvas>
+                    <div class="admin-chart-wrap" style="height: 360px">
+                        <canvas id="memoires-par-filiere" aria-label="Répartition des mémoires par filière" role="img"></canvas>
                     </div>
                     <script id="memoires-par-filiere-data" type="application/json">@json($chartData)</script>
                 @else
                     <div class="admin-empty-state admin-chart-empty">
-                        <span class="admin-empty-icon"><i class="bi bi-bar-chart"></i></span>
+                        <span class="admin-empty-icon"><i class="bi bi-pie-chart"></i></span>
                         <h3>Aucune donnée à représenter</h3>
                         <p>La répartition apparaîtra lorsque des filières et des mémoires seront enregistrés.</p>
                     </div>

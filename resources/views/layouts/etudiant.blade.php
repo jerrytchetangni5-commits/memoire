@@ -29,7 +29,7 @@
         $liens[] = ['route' => 'etudiant.notifications.index', 'actif' => ['etudiant.notifications.*'], 'icone' => 'bell', 'texte' => 'Notifications'];
     }
 
-    $classeLien = 'flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200';
+    $classeLien = 'flex items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors duration-200';
     $classeBouton = 'flex items-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]';
     $routeDeconnexion = $estPersonnel ? 'admin.logout' : 'logout';
 @endphp
@@ -52,14 +52,15 @@
     </a>
 
     <header class="relative border-b border-slate-300 bg-white">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-            <a href="{{ route('public.catalogue.index') }}" class="flex items-baseline gap-2 rounded-lg">
+        <div class="flex h-16 w-full items-center justify-between gap-4 pl-2 pr-4 sm:pr-6">
+            <a href="{{ route('public.catalogue.index') }}" class="flex items-center gap-2 rounded-lg 2xl:whitespace-nowrap">
+                <img src="{{ asset('image/eneamlogo.jpg') }}" alt="" width="48" height="48" class="h-12 w-12 shrink-0 object-contain">
                 <span class="text-sm font-medium tracking-wide text-slate-600">ENEAM</span>
                 <span class="font-heading text-xl font-semibold text-[color:var(--color-primary)]">Bibliothèque des mémoires</span>
             </a>
 
-            {{-- Navigation large écran (bascule plus tôt pour un visiteur : il a moins de liens) --}}
-            <nav aria-label="Navigation principale" class="{{ $estEtudiant || $estPersonnel ? 'hidden xl:flex' : 'hidden md:flex' }} items-center gap-1">
+            {{-- La navigation étudiante reste repliée tant que tous les liens ne tiennent pas sur une ligne. --}}
+            <nav aria-label="Navigation principale" class="{{ $estEtudiant ? 'hidden 2xl:flex' : ($estPersonnel ? 'hidden xl:flex' : 'hidden md:flex') }} items-center gap-1">
                 @foreach ($liens as $lien)
                     @php $actif = request()->routeIs(...$lien['actif']); @endphp
                     <a
@@ -79,7 +80,7 @@
 
                 @if ($estConnecte)
                     {{-- Action sensible séparée de la navigation --}}
-                    <form method="POST" action="{{ route($routeDeconnexion) }}" class="ml-3 border-l border-slate-300 pl-3">
+                    <form method="POST" action="{{ route($routeDeconnexion) }}" class="ml-2 border-l border-slate-300 pl-2">
                         @csrf
                         <button type="submit" class="{{ $classeLien }} h-11 cursor-pointer text-slate-700 hover:bg-slate-100">
                             <x-icone name="log-out" class="size-5" />
@@ -101,7 +102,7 @@
             </nav>
 
             {{-- Menu replié sur petits écrans (sans JavaScript : <details>) --}}
-            <details id="menu-mobile" class="group {{ $estEtudiant || $estPersonnel ? 'xl:hidden' : 'md:hidden' }}">
+            <details id="menu-mobile" class="group {{ $estEtudiant ? '2xl:hidden' : ($estPersonnel ? 'xl:hidden' : 'md:hidden') }}">
                 <summary class="flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-500 px-3 text-sm font-medium text-slate-800 [&::-webkit-details-marker]:hidden">
                     <x-icone name="menu" class="size-5 group-open:hidden" />
                     <x-icone name="x" class="hidden size-5 group-open:block" />

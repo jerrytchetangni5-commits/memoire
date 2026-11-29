@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AnneeAcademique;
 use App\Models\Filiere;
+use App\Models\Memoire;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -67,6 +69,67 @@ class AdminUserManagementTest extends TestCase
             ->assertSessionHas('status', 'Le compte utilisateur a été désactivé.');
 
         $this->assertDatabaseHas('users', ['id' => $student->id, 'actif' => false]);
+    }
+
+    public function test_admin_can_delete_an_unlinked_account_and_sees_delete_action(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'etudiant']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.utilisateurs.index'))
+            ->assertOk()
+            ->assertSee(route('admin.utilisateurs.destroy', $student))
+            ->assertSee('Supprimer définitivement ce compte ?', false)
+            ->assertDontSee('action="'.route('admin.utilisateurs.destroy', $admin).'"', false);
+
+        $this->delete(route('admin.utilisateurs.destroy', $student))
+            ->assertRedirect(route('admin.utilisateurs.index'))
+            ->assertSessionHas('status', 'Le compte utilisateur a été supprimé.');
+
+        $this->assertDatabaseMissing('users', ['id' => $student->id]);
+    }
+
+    public function test_admin_cannot_delete_their_own_account_or_an_account_linked_to_memoires(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'etudiant']);
+        $responsable = User::factory()->create(['role' => 'responsable']);
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
+
+        Memoire::create([
+            'titre' => 'Mémoire déposé',
+            'resume' => 'Résumé de test',
+            'user_id' => $student->id,
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/test.pdf',
+            'statut' => 'soumis',
+        ]);
+        Memoire::create([
+            'titre' => 'Mémoire validé par le responsable',
+            'resume' => 'Résumé de test',
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/validated.pdf',
+            'statut' => 'valide',
+            'valide_par' => $responsable->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.utilisateurs.destroy', $admin))
+            ->assertSessionHasErrors('user_action');
+
+        $this->delete(route('admin.utilisateurs.destroy', $student))
+            ->assertSessionHasErrors('user_action');
+
+        $this->delete(route('admin.utilisateurs.destroy', $responsable))
+            ->assertSessionHasErrors('user_action');
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+        $this->assertDatabaseHas('users', ['id' => $student->id]);
+        $this->assertDatabaseHas('users', ['id' => $responsable->id]);
     }
 
     public function test_admin_cannot_deactivate_their_own_account_and_inactive_admins_are_blocked(): void

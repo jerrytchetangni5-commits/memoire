@@ -52,6 +52,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/utilisateurs', [UtilisateurController::class, 'store'])->name('utilisateurs.store');
         Route::get('/utilisateurs/{user}/modifier', [UtilisateurController::class, 'edit'])->name('utilisateurs.edit');
         Route::put('/utilisateurs/{user}', [UtilisateurController::class, 'update'])->name('utilisateurs.update');
+        Route::delete('/utilisateurs/{user}', [UtilisateurController::class, 'destroy'])
+            ->name('utilisateurs.destroy');
         Route::patch('/utilisateurs/{user}/statut', [UtilisateurController::class, 'toggleStatus'])
             ->name('utilisateurs.statut');
     });

@@ -199,6 +199,9 @@ class AdminValidationTest extends TestCase
             ->assertSeeText('Co-auteurs : Doe Jane')
             ->assertSee('data-pdf-reader', false)
             ->assertSee('data-progress-url=""', false)
+            ->assertDontSee('data-pdf-previous', false)
+            ->assertDontSee('data-pdf-page', false)
+            ->assertDontSee('data-pdf-next', false)
             ->assertDontSeeText('La validation rendra ce mémoire consultable dans le catalogue.');
     }
 

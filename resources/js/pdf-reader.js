@@ -15,10 +15,6 @@ function initializeReader(root) {
     const status = root.querySelector('[data-pdf-status]');
     const error = root.querySelector('[data-pdf-error]');
     const saveError = root.querySelector('[data-pdf-save-error]');
-    const pageInput = root.querySelector('[data-pdf-page]');
-    const pageCount = root.querySelector('[data-pdf-page-count]');
-    const previous = root.querySelector('[data-pdf-previous]');
-    const next = root.querySelector('[data-pdf-next]');
     const progressUrl = root.dataset.progressUrl;
 
     let viewer;
@@ -26,13 +22,6 @@ function initializeReader(root) {
     let saveTimer;
     let restoring = true;
     let lastSavedLocation;
-
-    function updatePageControls(pageNumber, totalPages) {
-        pageInput.value = String(pageNumber);
-        pageCount.textContent = String(totalPages);
-        previous.disabled = pageNumber <= 1;
-        next.disabled = pageNumber >= totalPages;
-    }
 
     function locationKey(location) {
         return [
@@ -86,7 +75,6 @@ function initializeReader(root) {
 
     function scheduleSave(location) {
         currentLocation = location;
-        updatePageControls(location.pageNumber, viewer.pagesCount);
         if (!saveTimer) {
             saveTimer = setTimeout(() => {
                 saveTimer = null;
@@ -113,9 +101,6 @@ function initializeReader(root) {
             });
             linkService.setViewer(viewer);
 
-            eventBus.on('pagechanging', ({ pageNumber }) => {
-                updatePageControls(pageNumber, pdfDocument.numPages);
-            });
             eventBus.on('updateviewarea', ({ location }) => {
                 if (!restoring) {
                     scheduleSave(location);
@@ -126,7 +111,6 @@ function initializeReader(root) {
             linkService.setDocument(pdfDocument);
             await viewer.pagesPromise;
 
-            pageCount.textContent = String(pdfDocument.numPages);
             viewer.currentScaleValue = 'page-width';
 
             const savedPage = clamp(Number(root.dataset.progressPage) || 1, 1, pdfDocument.numPages);
@@ -159,21 +143,6 @@ function initializeReader(root) {
             container.hidden = true;
         }
     }
-
-    previous.addEventListener('click', () => {
-        viewer.currentPageNumber = Math.max(1, viewer.currentPageNumber - 1);
-    });
-
-    next.addEventListener('click', () => {
-        viewer.currentPageNumber = Math.min(viewer.pagesCount, viewer.currentPageNumber + 1);
-    });
-
-    pageInput.addEventListener('change', () => {
-        const pageNumber = Number.parseInt(pageInput.value, 10);
-        if (Number.isInteger(pageNumber) && viewer) {
-            viewer.currentPageNumber = clamp(pageNumber, 1, viewer.pagesCount);
-        }
-    });
 
     window.addEventListener('pagehide', () => {
         clearTimeout(saveTimer);

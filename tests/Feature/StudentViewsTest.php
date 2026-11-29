@@ -38,7 +38,11 @@ class StudentViewsTest extends TestCase
         $this->get('/catalogue')
             ->assertOk()
             ->assertSee('Catalogue des mémoires')
-            ->assertSee($memoire->titre);
+            ->assertSee($memoire->titre)
+            ->assertSee('image/eneamlogo.jpg')
+            ->assertSee('hidden 2xl:flex', false)
+            ->assertSee('2xl:hidden', false)
+            ->assertSee('whitespace-nowrap', false);
 
         $this->get("/catalogue/{$memoire->id}")
             ->assertOk()
@@ -61,6 +65,28 @@ class StudentViewsTest extends TestCase
         $this->actingAs($responsable)
             ->get('/mes-depots')
             ->assertForbidden();
+    }
+
+    public function test_student_deposit_detail_does_not_show_pdf_download_button(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $annee = AnneeAcademique::create(['libelle' => '2025-2026']);
+        $student = $this->createUser('etudiant', $filiere, 'student@example.com');
+        $memoire = Memoire::create([
+            'titre' => 'Mémoire en attente',
+            'resume' => 'Résumé de démonstration',
+            'user_id' => $student->id,
+            'filiere_id' => $filiere->id,
+            'annee_academique_id' => $annee->id,
+            'fichier' => 'memoires/en-attente.pdf',
+            'statut' => 'soumis',
+            'telechargement_autorise' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('etudiant.depots.show', $memoire))
+            ->assertOk()
+            ->assertDontSeeText('Télécharger le PDF');
     }
 
     public function test_staff_see_staff_navigation_not_student_actions_on_public_pages(): void

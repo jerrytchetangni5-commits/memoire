@@ -33,9 +33,3 @@
         </button>
     </form>
 @endsection
-
-@section('footer')
-    <a href="{{ route('public.catalogue.index') }}" class="font-medium text-[color:var(--color-primary)] underline underline-offset-2">
-        Retour au catalogue
-    </a>
-@endsection

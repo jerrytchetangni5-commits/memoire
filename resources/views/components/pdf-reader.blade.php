@@ -10,22 +10,7 @@
     data-progress-y="{{ $progression?->position_y ?? 0 }}"
     class="overflow-hidden rounded-xl border border-slate-300 bg-white"
 >
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 p-3">
-        <div class="flex items-center gap-2">
-            <button type="button" data-pdf-previous disabled aria-label="Page précédente" class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-500 px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-                Précédente
-            </button>
-            <label class="flex items-center gap-2 text-sm text-slate-700">
-                Page
-                <input data-pdf-page type="number" min="1" value="1" inputmode="numeric" aria-label="Numéro de page" class="h-10 w-20 rounded-lg border border-slate-500 px-2 text-center text-slate-900">
-                <span>/ <span data-pdf-page-count>…</span></span>
-            </label>
-            <button type="button" data-pdf-next disabled aria-label="Page suivante" class="inline-flex h-10 items-center justify-center rounded-lg border border-slate-500 px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-                Suivante
-            </button>
-        </div>
-        <p data-pdf-status role="status" aria-live="polite" class="text-sm text-slate-600">Chargement du document…</p>
-    </div>
+    <p data-pdf-status role="status" aria-live="polite" class="sr-only">Chargement du document…</p>
 
     <div data-pdf-error role="alert" hidden class="m-4 rounded-lg border border-red-500 bg-red-50 p-4 text-sm text-red-900">
         <p>{{ $title }} n’a pas pu être affiché. Rechargez la page ou réessayez plus tard.</p>

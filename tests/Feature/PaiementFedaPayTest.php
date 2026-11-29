@@ -128,6 +128,19 @@ class PaiementFedaPayTest extends TestCase
         $this->assertDatabaseCount('paiements', 0);
     }
 
+    public function test_manual_payment_verification_requires_only_digits_in_receipt_number(): void
+    {
+        $memoire = $this->createMemoire();
+
+        $this->from(route('public.catalogue.show', $memoire))
+            ->post(route('public.paiement.store', $memoire), ['transaction_id' => 'FEDAR-552573'])
+            ->assertSessionHasErrors([
+                'transaction_id' => 'Le numéro du reçu FedaPay doit contenir uniquement des chiffres.',
+            ]);
+
+        Http::assertNothingSent();
+    }
+
     public function test_pending_or_underpaid_transaction_does_not_grant_access(): void
     {
         $memoire = $this->createMemoire();
@@ -179,6 +192,10 @@ class PaiementFedaPayTest extends TestCase
         $this->get(route('public.catalogue.show', $memoire))
             ->assertOk()
             ->assertSee('https://cdn.fedapay.com/checkout.js?v=1.1.7')
+            ->assertSee('Numéro du reçu FedaPay, chiffres uniquement.')
+            ->assertSee('Pour un reçu comme FEDAR-12345, saisissez 12345.')
+            ->assertSee('inputmode="numeric"', false)
+            ->assertSee('pattern="[0-9]+"', false)
             ->assertSee('pk_sandbox_test')
             ->assertDontSee('sk_sandbox_test');
     }

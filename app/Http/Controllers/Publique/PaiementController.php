@@ -51,6 +51,9 @@ class PaiementController extends Controller
 
         $validated = $request->validate([
             'transaction_id' => ['required', 'string', 'max:100', 'regex:/^\d+$/'],
+        ], [
+            'transaction_id.required' => 'Saisissez le numéro du reçu FedaPay.',
+            'transaction_id.regex' => 'Le numéro du reçu FedaPay doit contenir uniquement des chiffres.',
         ]);
 
         $transactionId = $validated['transaction_id'];

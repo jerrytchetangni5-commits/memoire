@@ -10,6 +10,13 @@ class AdminAuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_login_page_has_no_catalogue_footer_link(): void
+    {
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertDontSeeText('Retour au catalogue');
+    }
+
     public function test_admin_can_sign_in_and_open_the_admin_dashboard(): void
     {
         $admin = User::factory()->create([

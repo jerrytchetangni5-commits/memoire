@@ -66,7 +66,7 @@ class FedaPayService
         }
 
         if (! ctype_digit($transactionId)) {
-            throw new RuntimeException('Référence de transaction FedaPay invalide.');
+            throw new RuntimeException('Numéro de reçu FedaPay invalide.');
         }
 
         try {

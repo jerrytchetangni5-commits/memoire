@@ -51,12 +51,6 @@
                     </a>
                 @endif
 
-                @if ($memoire->telechargement_autorise)
-                    <a href="{{ route('public.memoires.telechargement', $memoire) }}" class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-slate-500 bg-white px-4 text-base font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50">
-                        <x-icone name="download" class="size-5" />
-                        Télécharger le PDF
-                    </a>
-                @endif
             </div>
 
             <dl class="space-y-4 rounded-xl border border-slate-300 bg-white p-5 text-sm">
