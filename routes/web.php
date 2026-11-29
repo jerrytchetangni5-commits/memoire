@@ -12,8 +12,10 @@ use App\Http\Controllers\Auth\StudentRegisterController;
 use App\Http\Controllers\Etudiant\DepotController;
 use App\Http\Controllers\Etudiant\FavoriController;
 use App\Http\Controllers\Etudiant\HistoriqueController;
+use App\Http\Controllers\Etudiant\NotificationController;
 use App\Http\Controllers\Publique\CatalogueController;
 use App\Http\Controllers\Publique\LectureController;
+use App\Http\Controllers\Publique\LectureProgressController;
 use App\Http\Controllers\Publique\PaiementController;
 use Illuminate\Support\Facades\Route;
 
@@ -106,6 +108,8 @@ Route::name('public.')->group(function () {
         ->middleware('throttle:10,1')->name('acces.store');
 
     Route::get('/memoires/{memoire}/lecture', [LectureController::class, 'lire'])->name('memoires.lecture');
+    Route::post('/memoires/{memoire}/progression-lecture', [LectureProgressController::class, 'store'])
+        ->middleware('throttle:30,1')->name('memoires.progression.store');
     Route::get('/memoires/{memoire}/telechargement', [LectureController::class, 'telecharger'])
         ->name('memoires.telechargement');
 });
@@ -130,6 +134,13 @@ Route::middleware('auth')->group(function () {
 
         // Historique de lecture
         Route::get('/historique', [HistoriqueController::class, 'index'])->name('historique');
+
+        // Notifications
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::patch('/notifications/lues', [NotificationController::class, 'markAllAsRead'])
+            ->name('notifications.read-all');
+        Route::patch('/notifications/{notification}/lue', [NotificationController::class, 'markAsRead'])
+            ->name('notifications.read');
     });
 });
 

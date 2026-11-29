@@ -118,18 +118,12 @@
                 {{-- Lecture intégrée : connecté, ou détenteur d'un code payé --}}
                 <section aria-labelledby="titre-lecture">
                     <h2 id="titre-lecture" class="sr-only">Lecture en ligne</h2>
-                    <iframe
-                        src="{{ route('public.memoires.lecture', $memoire) }}"
-                        title="Lecture du mémoire : {{ $memoire->titre }}"
-                        class="h-[75dvh] min-h-[28rem] w-full rounded-xl border border-slate-300 bg-white"
-                    ></iframe>
-                    <p class="mt-3 text-sm text-slate-600">
-                        Le PDF ne s’affiche pas ?
-                        <a href="{{ route('public.memoires.lecture', $memoire) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-medium text-[color:var(--color-primary)] underline underline-offset-2">
-                            Ouvrez-le dans un nouvel onglet
-                            <x-icone name="external-link" class="size-4" />
-                        </a>
-                    </p>
+                    <x-pdf-reader
+                        :title="'Lecture du mémoire : '.$memoire->titre"
+                        :pdf-url="route('public.memoires.lecture', $memoire)"
+                        :progress-url="route('public.memoires.progression.store', $memoire)"
+                        :progression="$progression"
+                    />
                 </section>
             @else
                 {{-- Visiteur sans accès : paiement Kkiapay --}}

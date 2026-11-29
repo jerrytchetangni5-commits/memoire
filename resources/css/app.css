@@ -17,3 +17,18 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
+
+.pdf-reader-viewport {
+    position: absolute;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.pdf-reader-viewport .pdfViewer {
+    --scale-factor: 1;
+}
+
+.pdf-reader-viewport .pdfViewer .page {
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 8px rgb(15 23 42 / 18%);
+}

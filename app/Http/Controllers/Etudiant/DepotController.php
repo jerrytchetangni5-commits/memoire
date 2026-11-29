@@ -7,6 +7,8 @@ use App\Models\AnneeAcademique;
 use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Notifications\MemoireRejeteNotification;
+use App\Services\AccesMemoireService;
+use App\Services\LectureProgressService;
 use App\Services\SimilariteService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,11 @@ class DepotController extends Controller
     // Seuil de rejet automatique, identique à celui de l'API MemoireController
     private const SEUIL_SIMILARITE = 20;
 
-    public function __construct(private readonly SimilariteService $similarite) {}
+    public function __construct(
+        private readonly SimilariteService $similarite,
+        private readonly AccesMemoireService $acces,
+        private readonly LectureProgressService $progression,
+    ) {}
 
     // Miroir de MemoireController::index (API)
     public function index(Request $request): View
@@ -107,8 +113,11 @@ class DepotController extends Controller
     {
         abort_if($memoire->user_id !== $request->user()->id, 403);
 
+        $acces = $this->acces->resoudre($request, $memoire);
+
         return view('etudiant.depots.show', [
             'memoire' => $memoire->load(['filiere', 'anneeAcademique']),
+            'progression' => $this->progression->trouver($request, $memoire, $acces),
         ]);
     }
 }

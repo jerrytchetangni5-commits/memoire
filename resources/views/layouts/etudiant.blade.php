@@ -1,5 +1,7 @@
 @php
     $estConnecte = auth()->check();
+    $estEtudiant = $estConnecte && auth()->user()->role === 'etudiant';
+    $notificationsNonLues = $estEtudiant ? auth()->user()->unreadNotifications()->count() : 0;
 
     $liens = [
         ['route' => 'public.catalogue.index', 'actif' => ['public.catalogue.*'], 'icone' => 'book-open', 'texte' => 'Catalogue'],
@@ -12,6 +14,10 @@
             ['route' => 'etudiant.favoris.index', 'actif' => ['etudiant.favoris.*'], 'icone' => 'heart', 'texte' => 'Favoris'],
             ['route' => 'etudiant.historique', 'actif' => ['etudiant.historique'], 'icone' => 'history', 'texte' => 'Historique'],
         ]);
+    }
+
+    if ($estEtudiant) {
+        $liens[] = ['route' => 'etudiant.notifications.index', 'actif' => ['etudiant.notifications.*'], 'icone' => 'bell', 'texte' => 'Notifications'];
     }
 
     $classeLien = 'flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200';
@@ -53,6 +59,11 @@
                     >
                         <x-icone :name="$lien['icone']" class="size-5" />
                         {{ $lien['texte'] }}
+                        @if ($lien['route'] === 'etudiant.notifications.index' && $notificationsNonLues > 0)
+                            <span aria-label="{{ $notificationsNonLues }} notifications non lues" class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
+                                {{ $notificationsNonLues }}
+                            </span>
+                        @endif
                     </a>
                 @endforeach
 
@@ -98,6 +109,11 @@
                             >
                                 <x-icone :name="$lien['icone']" class="size-5" />
                                 {{ $lien['texte'] }}
+                                @if ($lien['route'] === 'etudiant.notifications.index' && $notificationsNonLues > 0)
+                                    <span aria-label="{{ $notificationsNonLues }} notifications non lues" class="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">
+                                        {{ $notificationsNonLues }}
+                                    </span>
+                                @endif
                             </a>
                         @endforeach
 

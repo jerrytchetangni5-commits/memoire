@@ -15,7 +15,7 @@ class MemoireRejeteNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -26,5 +26,15 @@ class MemoireRejeteNotification extends Notification
             ->line("Votre mémoire « {$this->memoire->titre} » a été rejeté.")
             ->line("Motif : {$this->memoire->motif_rejet}")
             ->line('Vous pouvez corriger et déposer une nouvelle version.');
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'title' => 'Mémoire rejeté',
+            'message' => "Votre mémoire « {$this->memoire->titre} » a été rejeté. Motif : {$this->memoire->motif_rejet}",
+            'memoire_id' => $this->memoire->id,
+            'memoire_titre' => $this->memoire->titre,
+        ];
     }
 }

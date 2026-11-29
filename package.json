@@ -15,6 +15,7 @@
         "admin-lte": "^4.10.2",
         "bootstrap": "^5.3.9",
         "bootstrap-icons": "^1.13.2",
-        "chart.js": "^4.6.2"
+        "chart.js": "^4.6.2",
+        "pdfjs-dist": "^6.5.438"
     }
 }

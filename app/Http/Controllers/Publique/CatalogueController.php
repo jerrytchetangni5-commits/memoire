@@ -9,6 +9,7 @@ use App\Models\Filiere;
 use App\Models\Lecture;
 use App\Models\Memoire;
 use App\Services\AccesMemoireService;
+use App\Services\LectureProgressService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -16,7 +17,10 @@ class CatalogueController extends Controller
 {
     private const FILTRES_AVANCES = ['mots_cles', 'auteur', 'filiere_id', 'annee_academique_id'];
 
-    public function __construct(private readonly AccesMemoireService $acces) {}
+    public function __construct(
+        private readonly AccesMemoireService $acces,
+        private readonly LectureProgressService $progression,
+    ) {}
 
     // Page publique : aucune connexion requise
     public function index(Request $request): View
@@ -80,6 +84,7 @@ class CatalogueController extends Controller
         return view('public.catalogue.show', [
             'memoire' => $memoire,
             'acces' => $acces,
+            'progression' => $this->progression->trouver($request, $memoire, $acces),
             'estFavori' => $user
                 ? Favori::where('user_id', $user->id)->where('memoire_id', $memoire->id)->exists()
                 : false,

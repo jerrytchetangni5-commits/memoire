@@ -15,7 +15,7 @@ class MemoireValideNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -24,5 +24,15 @@ class MemoireValideNotification extends Notification
             ->subject('Votre mémoire a été validé')
             ->greeting("Bonjour {$notifiable->prenom},")
             ->line("Votre mémoire « {$this->memoire->titre} » a été validé et publié dans le catalogue.");
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'title' => 'Mémoire validé',
+            'message' => "Votre mémoire « {$this->memoire->titre} » a été validé et publié dans le catalogue.",
+            'memoire_id' => $this->memoire->id,
+            'memoire_titre' => $this->memoire->titre,
+        ];
     }
 }
