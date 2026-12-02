@@ -1,4 +1,4 @@
-@props(['title', 'pdfUrl', 'progressUrl' => null, 'progression' => null])
+@props(['title', 'pdfUrl', 'progressUrl' => null, 'progression' => null, 'secureReading' => false])
 
 <div
     data-pdf-reader
@@ -8,15 +8,21 @@
     data-progress-page="{{ $progression?->page_number ?? 1 }}"
     data-progress-x="{{ $progression?->position_x ?? 0 }}"
     data-progress-y="{{ $progression?->position_y ?? 0 }}"
-    class="overflow-hidden rounded-xl border border-slate-300 bg-white"
+    data-secure-reading="{{ $secureReading ? '1' : '0' }}"
+    @class([
+        'overflow-hidden rounded-xl border border-slate-300 bg-white',
+        'secure-pdf-reader' => $secureReading,
+    ])
 >
     <p data-pdf-status role="status" aria-live="polite" class="sr-only">Chargement du document…</p>
 
     <div data-pdf-error role="alert" hidden class="m-4 rounded-lg border border-red-500 bg-red-50 p-4 text-sm text-red-900">
         <p>{{ $title }} n’a pas pu être affiché. Rechargez la page ou réessayez plus tard.</p>
-        <a href="{{ $pdfUrl }}" target="_blank" rel="noopener" class="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-2">
-            Ouvrir le PDF dans un nouvel onglet
-        </a>
+        @unless ($secureReading)
+            <a href="{{ $pdfUrl }}" target="_blank" rel="noopener" class="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-2">
+                Ouvrir le PDF dans un nouvel onglet
+            </a>
+        @endunless
     </div>
 
     <div class="relative h-[75dvh] min-h-[28rem] bg-slate-200">

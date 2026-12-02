@@ -18,9 +18,9 @@ class AccesMemoireService
 
     /**
      * Deux portes distinctes :
-     *  - connecté : public OU propriétaire OU staff ; téléchargement seulement si la case est cochée ;
-     *  - jeton payé : mémoire public uniquement ; lecture ET téléchargement, quelle que soit la case.
-     * Le paiement passe au-dessus de la case « téléchargement autorisé » sans la remplacer pour les autres.
+     *  - étudiant ENEAM connecté : téléchargement des mémoires publics ;
+     *  - jeton payé : mémoire public uniquement ; lecture seule, jamais téléchargement.
+     * Le téléchargement est réservé aux comptes étudiants ENEAM.
      */
     public function resoudre(Request $request, Memoire $memoire): ?AccesMemoire
     {
@@ -39,10 +39,15 @@ class AccesMemoireService
             return null;
         }
 
+        $estEtudiantEneam = $connecte
+            && $user !== null
+            && $user->role === 'etudiant'
+            && filled($user->matricule);
+
         return new AccesMemoire(
             mode: $connecte ? AccesMemoire::CONNECTE : AccesMemoire::JETON,
             paiement: $paiement,
-            peutTelecharger: $paiement !== null || ($connecte && (bool) $memoire->telechargement_autorise),
+            peutTelecharger: $estEtudiantEneam,
         );
     }
 

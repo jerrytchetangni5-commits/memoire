@@ -36,7 +36,7 @@
                         </a>
                     @elseif ($acces)
                         <p class="text-sm text-slate-700">
-                            Le téléchargement n’est pas autorisé pour ce mémoire. Vous pouvez le lire en ligne.
+                            Le téléchargement est réservé aux étudiants connectés de l’ENEAM. Vous pouvez lire ce mémoire en ligne.
                         </p>
                     @endif
 
@@ -111,7 +111,7 @@
                         Votre code d’accès
                     </h2>
                     <p class="mt-2 max-w-prose">
-                        Notez-le maintenant : il ne sera plus affiché. Il ouvre la lecture et le téléchargement de ce mémoire, sur n’importe quel appareil, sans limite de durée.
+                        Notez-le maintenant : il ne sera plus affiché. Il ouvre la lecture de ce mémoire sur n’importe quel appareil, sans limite de durée.
                     </p>
                     <label for="code-genere" class="sr-only">Code d’accès</label>
                     <input id="code-genere" type="text" readonly value="{{ session('jeton_acces') }}" onfocus="this.select()" class="mt-3 h-12 w-full max-w-md rounded-lg border border-green-700 bg-white px-3 font-mono text-lg tracking-wider text-slate-900">
@@ -127,14 +127,15 @@
                         :pdf-url="route('public.memoires.lecture', $memoire)"
                         :progress-url="route('public.memoires.progression.store', $memoire)"
                         :progression="$progression"
+                        :secure-reading="true"
                     />
                 </section>
             @else
                 {{-- Visiteur sans accès : paiement FedaPay --}}
                 <section aria-labelledby="titre-acces" class="rounded-xl border border-slate-300 bg-white p-5 sm:p-6">
-                    <h2 id="titre-acces" class="font-heading text-2xl font-semibold">Lire et télécharger ce mémoire</h2>
+                    <h2 id="titre-acces" class="font-heading text-2xl font-semibold">Lire ce mémoire</h2>
                     <p class="mt-2 max-w-prose text-slate-700">
-                        L’accès complet, en lecture en ligne et en téléchargement, coûte {{ $prixAffiche }}, à payer une seule fois.
+                        L’accès en lecture en ligne coûte {{ $prixAffiche }}, à payer une seule fois.
                         Vous recevez ensuite un code d’accès personnel, valable sans limite de durée.
                     </p>
 

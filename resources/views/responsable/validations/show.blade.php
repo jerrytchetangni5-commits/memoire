@@ -114,8 +114,8 @@
                                 <dt>Co-auteurs</dt>
                                 <dd>{{ $memoire->autres_auteurs }}</dd>
                             @endif
-                            <dt>Téléchargement public</dt>
-                            <dd>{{ $memoire->telechargement_autorise ? 'Autorisé après publication' : 'Non autorisé' }}</dd>
+                            <dt>Téléchargement</dt>
+                            <dd>Réservé aux étudiants connectés de l’ENEAM</dd>
                             <dt>Déposé le</dt>
                             <dd>{{ $memoire->created_at->format('d/m/Y à H:i') }}</dd>
                         </dl>

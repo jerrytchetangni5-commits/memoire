@@ -22,6 +22,31 @@ function initializeReader(root) {
     let saveTimer;
     let restoring = true;
     let lastSavedLocation;
+    const secureReading = root.dataset.secureReading === '1';
+
+    if (secureReading) {
+        root.addEventListener('contextmenu', (event) => event.preventDefault());
+        root.addEventListener('dragstart', (event) => event.preventDefault());
+
+        document.addEventListener('keydown', (event) => {
+            const key = event.key.toLowerCase();
+            const blockedKey = ['p', 's', 'c', 'x', 'a', 'u'].includes(key);
+            const blockedControl = event.ctrlKey
+                && (blockedKey || (event.shiftKey && ['i', 'j', 'c'].includes(key)));
+
+            if (blockedControl || event.key === 'F12' || key === 'printscreen') {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+
+        document.addEventListener('visibilitychange', () => {
+            root.classList.toggle('is-hidden', document.hidden);
+        });
+
+        window.addEventListener('blur', () => root.classList.add('is-hidden'));
+        window.addEventListener('focus', () => root.classList.remove('is-hidden'));
+    }
 
     function locationKey(location) {
         return [
@@ -98,6 +123,7 @@ function initializeReader(root) {
                 viewer: viewerElement,
                 eventBus,
                 linkService,
+                ...(secureReading ? { textLayerMode: 0 } : {}),
             });
             linkService.setViewer(viewer);
 

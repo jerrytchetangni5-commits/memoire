@@ -6,8 +6,8 @@ use App\Models\Lecture;
 use App\Models\Memoire;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 
 class LectureController extends Controller
 {
@@ -39,10 +39,14 @@ class LectureController extends Controller
         $estPublic = $memoire->statut === 'valide'
             && (is_null($memoire->date_embargo) || $memoire->date_embargo->isPast());
         $estProprietaire = $memoire->user_id === $user->id;
-        $estStaff = in_array($user->role, ['responsable', 'admin'], true);
 
-        abort_unless($estPublic || $estProprietaire || $estStaff, 404);
-        abort_unless($memoire->telechargement_autorise, 403, 'Téléchargement désactivé pour ce mémoire.');
+        abort_unless($estPublic || $estProprietaire, 404);
+        abort_unless(
+            $user->role === 'etudiant'
+            && filled($user->matricule),
+            403,
+            'Le téléchargement est réservé aux étudiants de l’ENEAM.',
+        );
 
         return Storage::disk('local')->download($memoire->fichier);
     }

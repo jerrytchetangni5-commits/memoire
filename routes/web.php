@@ -130,8 +130,9 @@ Route::middleware('guest')->group(function () {
 
 // Pages OUVERTES À TOUS (pas de middleware "auth").
 // Le catalogue et les métadonnées sont publics ; l'accès au PDF est décidé dans les contrôleurs :
-//   - connecté : règle historique (public / propriétaire / staff, case « téléchargement autorisé ») ;
-//   - externe : jeton délivré après un paiement FedaPay vérifié côté serveur.
+//   - connecté : lecture selon la règle historique (public / propriétaire / staff) ;
+//   - externe : jeton délivré après paiement FedaPay vérifié, pour la lecture uniquement ;
+//   - téléchargement : réservé aux étudiants ENEAM connectés si la case du mémoire est cochée.
 // Noms préfixés "public." : routes/api.php définit déjà catalogue.index, catalogue.show, etc.
 Route::name('public.')->group(function () {
     Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue.index');

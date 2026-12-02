@@ -123,25 +123,10 @@
                 @enderror
             </div>
 
-            {{-- Téléchargement --}}
             <div>
-                <label for="telechargement_autorise" class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-300 p-4">
-                    <input
-                        id="telechargement_autorise"
-                        name="telechargement_autorise"
-                        type="checkbox"
-                        value="1"
-                        @checked(old('telechargement_autorise'))
-                        class="mt-0.5 size-5 shrink-0 accent-[color:var(--color-primary)]"
-                    >
-                    <span>
-                        <span class="block text-base font-medium text-slate-900">Autoriser le téléchargement du PDF</span>
-                        <span class="mt-0.5 block text-sm text-slate-600">Si la case reste décochée, les lecteurs pourront seulement consulter votre mémoire en ligne.</span>
-                    </span>
-                </label>
-                @error('telechargement_autorise')
-                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
+                <p class="rounded-lg border border-slate-300 p-4 text-sm text-slate-700">
+                    Les étudiants connectés de l’ENEAM pourront télécharger ce mémoire. Les autres lecteurs pourront uniquement le lire après paiement.
+                </p>
             </div>
 
             <p class="text-sm text-slate-600">

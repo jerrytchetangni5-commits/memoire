@@ -60,7 +60,7 @@ class CatalogueController extends Controller
         ]);
     }
 
-    // Les métadonnées sont publiques ; le PDF dépend de l'accès (connecté ou jeton payé)
+    // Les métadonnées sont publiques ; le PDF dépend de l'accès (étudiant ou jeton payé)
     public function show(Request $request, Memoire $memoire): View
     {
         abort_unless($this->acces->estPublic($memoire), 404);

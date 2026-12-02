@@ -95,8 +95,8 @@
                     </div>
                 @endif
                 <div>
-                    <dt class="font-medium text-slate-600">Téléchargement par les lecteurs</dt>
-                    <dd class="mt-0.5 text-base text-slate-900">{{ $memoire->telechargement_autorise ? 'Autorisé' : 'Non autorisé' }}</dd>
+                    <dt class="font-medium text-slate-600">Téléchargement</dt>
+                    <dd class="mt-0.5 text-base text-slate-900">Réservé aux étudiants connectés de l’ENEAM</dd>
                 </div>
             </dl>
         </aside>

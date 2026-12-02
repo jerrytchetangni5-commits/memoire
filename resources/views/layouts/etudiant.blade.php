@@ -52,11 +52,12 @@
     </a>
 
     <header class="relative border-b border-slate-300 bg-white">
-        <div class="flex h-16 w-full items-center justify-between gap-4 pl-2 pr-4 sm:pr-6">
-            <a href="{{ route('public.catalogue.index') }}" class="flex items-center gap-2 rounded-lg 2xl:whitespace-nowrap">
-                <img src="{{ asset('image/eneamlogo.jpg') }}" alt="" width="48" height="48" class="h-12 w-12 shrink-0 object-contain">
-                <span class="text-sm font-medium tracking-wide text-slate-600">ENEAM</span>
-                <span class="font-heading text-xl font-semibold text-[color:var(--color-primary)]">Bibliothèque des mémoires</span>
+        <div class="flex min-h-16 w-full items-center justify-between gap-2 px-2 py-2 sm:h-16 sm:gap-4 sm:py-0 sm:pr-6">
+            <a href="{{ route('public.catalogue.index') }}" class="flex min-w-0 items-center gap-2 rounded-lg 2xl:whitespace-nowrap">
+                <img src="{{ asset('image/eneamlogo.jpg') }}" alt="" width="48" height="48" class="h-9 w-9 shrink-0 object-contain sm:h-12 sm:w-12">
+                <span class="hidden text-sm font-medium tracking-wide text-slate-600 sm:inline">ENEAM</span>
+                <span class="truncate font-heading text-lg font-semibold text-[color:var(--color-primary)] sm:hidden">Mémoires</span>
+                <span class="hidden font-heading text-xl font-semibold text-[color:var(--color-primary)] sm:inline">Bibliothèque des mémoires</span>
             </a>
 
             {{-- La navigation étudiante reste repliée tant que tous les liens ne tiennent pas sur une ligne. --}}
@@ -103,9 +104,9 @@
 
             {{-- Menu replié sur petits écrans (sans JavaScript : <details>) --}}
             <details id="menu-mobile" class="group {{ $estEtudiant ? '2xl:hidden' : ($estPersonnel ? 'xl:hidden' : 'md:hidden') }}">
-                <summary class="flex h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-500 px-3 text-sm font-medium text-slate-800 [&::-webkit-details-marker]:hidden">
-                    <x-icone name="menu" class="size-5 group-open:hidden" />
-                    <x-icone name="x" class="hidden size-5 group-open:block" />
+                <summary class="flex h-11 cursor-pointer list-none items-center gap-1 rounded-lg border border-slate-500 px-2 text-xs font-medium text-slate-800 sm:gap-2 sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
+                    <x-icone name="menu" class="size-4 group-open:hidden sm:size-5" />
+                    <x-icone name="x" class="hidden size-4 group-open:block sm:size-5" />
                     Menu
                 </summary>
 

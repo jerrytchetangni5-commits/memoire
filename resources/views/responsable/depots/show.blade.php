@@ -76,8 +76,8 @@
                             </ul>
                         </dd>
                     @endif
-                    <dt class="col-sm-3">Téléchargement public</dt>
-                    <dd class="col-sm-9">{{ $memoire->telechargement_autorise ? 'Autorisé après publication' : 'Non autorisé' }}</dd>
+                    <dt class="col-sm-3">Téléchargement</dt>
+                    <dd class="col-sm-9">Réservé aux étudiants connectés de l’ENEAM</dd>
                     @if ($enEmbargo)
                         <dt class="col-sm-3">Publication prévue</dt>
                         <dd class="col-sm-9">{{ $memoire->date_embargo->format('d/m/Y') }}</dd>

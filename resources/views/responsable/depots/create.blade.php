@@ -88,10 +88,9 @@
                     </div>
 
                     <div class="admin-form-field">
-                        <label class="admin-form-label">
-                            <input name="telechargement_autorise" type="checkbox" value="1" @checked(old('telechargement_autorise'))>
-                            Autoriser le téléchargement du PDF
-                        </label>
+                        <p class="admin-form-help">
+                            Les étudiants connectés de l’ENEAM pourront télécharger ce mémoire. Les autres lecteurs pourront uniquement le lire après paiement.
+                        </p>
                     </div>
 
                     <p class="admin-form-help">Le mémoire sera comparé aux dépôts existants et, s’il n’est pas rejeté automatiquement pour similarité excessive, ajouté à la file de validation.</p>

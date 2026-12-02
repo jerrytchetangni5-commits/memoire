@@ -22,7 +22,12 @@ class LectureController extends Controller
         abort_unless($this->acces->resoudre($request, $memoire), 404);
         abort_unless(Storage::disk('local')->exists($memoire->fichier), 404);
 
-        return Storage::disk('local')->response($memoire->fichier, $this->nomFichier($memoire));
+        return Storage::disk('local')->response($memoire->fichier, $this->nomFichier($memoire), [
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function telecharger(Request $request, Memoire $memoire): Response
