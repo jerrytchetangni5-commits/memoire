@@ -29,9 +29,24 @@
     <div class="grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <aside class="space-y-6">
             <div class="space-y-4 rounded-xl border border-slate-300 bg-white p-5">
-                <div>
-                    <p class="mb-2 text-sm font-medium text-slate-600">Statut</p>
+                <div class="space-y-2">
+                    <p class="text-sm font-medium text-slate-600">Statut</p>
                     <x-statut-badge :statut="$memoire->statut" />
+                    <div>
+                        <p class="mt-3 text-sm font-medium text-slate-600">Détection de plagiat</p>
+                        <x-similarite-badge :memoire="$memoire" class="mt-1" />
+                        @if ($memoire->memoireSimilaire)
+                            @php($similaire = $memoire->memoireSimilaire)
+                            <p class="mt-2 text-sm text-slate-700">
+                                Mémoire le plus proche :
+                                @if ($similaire->statut === 'valide')
+                                    <a href="{{ route('public.catalogue.show', $similaire) }}" class="font-medium underline underline-offset-2">{{ $similaire->titre }}</a>
+                                @else
+                                    <span class="font-medium">un dépôt antérieur non publié</span>
+                                @endif
+                            </p>
+                        @endif
+                    </div>
                 </div>
 
                 @if ($memoire->date_validation)
@@ -109,6 +124,7 @@
                     :pdf-url="route('public.memoires.lecture', $memoire)"
                     :progress-url="route('public.memoires.progression.store', $memoire)"
                     :progression="$progression"
+                    :secure-reading="true"
                 />
             </section>
 

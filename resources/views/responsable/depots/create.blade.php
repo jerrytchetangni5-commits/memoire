@@ -28,6 +28,8 @@
                 <form class="admin-form" method="POST" action="{{ route('responsable.depots.store') }}" enctype="multipart/form-data">
                     @csrf
 
+                    <x-extraction-document-admin :utilisateur="trim((auth()->user()->prenom ?? '').' '.(auth()->user()->nom ?? ''))" />
+
                     <div class="admin-form-field">
                         <label class="admin-form-label" for="titre">Titre du mémoire</label>
                         <input class="form-control admin-form-control @error('titre') is-invalid @enderror" id="titre" name="titre" type="text" maxlength="255" value="{{ old('titre') }}" required>
@@ -80,12 +82,7 @@
                         @error('annee_academique_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
-                    <div class="admin-form-field">
-                        <label class="admin-form-label" for="fichier">Fichier PDF</label>
-                        <input class="form-control admin-form-control @error('fichier') is-invalid @enderror" id="fichier" name="fichier" type="file" accept="application/pdf,.pdf" required>
-                        <p class="admin-form-help">PDF uniquement, 20 Mo maximum.</p>
-                        @error('fichier') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
+                    <x-similarite-panneau-admin :url="route('responsable.depots.similarite')" />
 
                     <div class="admin-form-field">
                         <p class="admin-form-help">
@@ -93,7 +90,7 @@
                         </p>
                     </div>
 
-                    <p class="admin-form-help">Le mémoire sera comparé aux dépôts existants et, s’il n’est pas rejeté automatiquement pour similarité excessive, ajouté à la file de validation.</p>
+                    <p class="admin-form-help">À l’envoi, la comparaison est refaite côté serveur : au-delà de {{ (int) config('memoires.seuil_similarite', 20) }} %, le dépôt est rejeté automatiquement. Sinon, il rejoint la file de validation.</p>
 
                     <div class="admin-form-actions">
                         <button class="admin-primary-link" type="submit">Déposer le mémoire <i class="bi bi-arrow-right"></i></button>

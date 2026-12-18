@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\EtudiantEneam;
 use App\Models\Filiere;
 use Database\Seeders\EtudiantsEneamSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

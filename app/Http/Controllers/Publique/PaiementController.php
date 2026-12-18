@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -30,8 +31,13 @@ class PaiementController extends Controller
         abort_unless($this->acces->estPublic($memoire), 404);
 
         try {
+            // Le montant, la devise et la description sont renvoyés au widget :
+            // ils viennent du serveur, jamais du navigateur.
             return response()->json([
                 'transaction_id' => $this->fedapay->creerTransaction($memoire),
+                'montant' => $this->fedapay->montant(),
+                'devise' => $this->fedapay->devise(),
+                'description' => $this->fedapay->description($memoire),
             ]);
         } catch (RuntimeException $e) {
             report($e);
@@ -56,7 +62,59 @@ class PaiementController extends Controller
             'transaction_id.regex' => 'Le numéro du reçu FedaPay doit contenir uniquement des chiffres.',
         ]);
 
-        $transactionId = $validated['transaction_id'];
+        return $this->tenterAcces($request, $memoire, $validated['transaction_id']);
+    }
+
+    /**
+     * Page de paiement hébergée par FedaPay, pour une transaction créée par nous.
+     *
+     * Voie de secours quand le widget ne s'ouvre pas (l'hôte du widget et celui de
+     * la page hébergée sont deux services distincts chez FedaPay).
+     */
+    public function lien(Request $request, Memoire $memoire): RedirectResponse
+    {
+        abort_unless($this->acces->estPublic($memoire), 404);
+
+        try {
+            $transactionId = $this->fedapay->creerTransaction($memoire);
+            $url = $this->fedapay->lienPaiement($transactionId);
+        } catch (RuntimeException $e) {
+            report($e);
+
+            return back()->withErrors([
+                'transaction_id' => 'Le paiement ne peut pas être préparé pour le moment. Réessayez dans quelques instants.',
+            ]);
+        }
+
+        // On garde la transaction sous la main : au retour, la vérification est automatique
+        $request->session()->put('paiement_en_cours', [
+            'memoire_id' => $memoire->id,
+            'transaction_id' => $transactionId,
+        ]);
+
+        return redirect()->away($url);
+    }
+
+    /**
+     * Retour de la page de paiement hébergée : on vérifie la transaction mémorisée
+     * en session, sans faire ressaisir de numéro de reçu.
+     */
+    public function verifierEnCours(Request $request, Memoire $memoire): RedirectResponse
+    {
+        abort_unless($this->acces->estPublic($memoire), 404);
+
+        $enCours = $request->session()->get('paiement_en_cours');
+
+        if (! is_array($enCours) || (int) ($enCours['memoire_id'] ?? 0) !== $memoire->id) {
+            return $this->refus('Aucun paiement en cours pour ce mémoire. Utilisez « J’ai déjà payé » avec votre numéro de reçu.');
+        }
+
+        return $this->tenterAcces($request, $memoire, (string) $enCours['transaction_id']);
+    }
+
+    /** Vérifie une transaction auprès de FedaPay et délivre l'accès si elle est valide. */
+    private function tenterAcces(Request $request, Memoire $memoire, string $transactionId): RedirectResponse
+    {
         $prix = (int) config('memoires.prix_acces');
 
         // Une transaction ne sert qu'une fois, pour un seul mémoire
@@ -86,6 +144,8 @@ class PaiementController extends Controller
         $succes = in_array($resultat['statut'], ['approved', 'transferred'], true);
 
         if ($succes && $resultat['montant'] >= $prix) {
+            $request->session()->forget('paiement_en_cours');
+
             return $this->delivrerAcces($request, $memoire, $transactionId, $resultat['montant']);
         }
 
@@ -123,11 +183,42 @@ class PaiementController extends Controller
             ->with('status', 'Accès ouvert : vous pouvez lire ce mémoire.');
     }
 
-    private function delivrerAcces(Request $request, Memoire $memoire, string $transactionId, int $montant): RedirectResponse
+    /**
+     * Paiement de démonstration (local uniquement) : même parcours qu'un vrai
+     * paiement, sans appeler FedaPay. Sert à tester le code d'accès, la lecture,
+     * le filigrane et le téléchargement quand la page FedaPay est injoignable.
+     */
+    public function simuler(Request $request, Memoire $memoire): RedirectResponse
     {
+        abort_unless($this->fedapay->demoActive(), 404);
+        abort_unless($this->acces->estPublic($memoire), 404);
+
+        $reference = 'DEMO-'.now()->format('YmdHis').'-'.random_int(1000, 9999);
+
+        Log::warning('Paiement de démonstration utilisé (aucun encaissement réel).', [
+            'memoire_id' => $memoire->id,
+            'reference' => $reference,
+        ]);
+
+        return $this->delivrerAcces(
+            $request,
+            $memoire,
+            $reference,
+            $this->fedapay->montant(),
+            'demo',
+        );
+    }
+
+    private function delivrerAcces(
+        Request $request,
+        Memoire $memoire,
+        string $transactionId,
+        int $montant,
+        string $prestataire = 'fedapay',
+    ): RedirectResponse {
         try {
-            $jeton = DB::transaction(function () use ($memoire, $transactionId, $montant) {
-                $paiement = Paiement::where('prestataire', 'fedapay')
+            $jeton = DB::transaction(function () use ($memoire, $transactionId, $montant, $prestataire) {
+                $paiement = Paiement::where('prestataire', $prestataire)
                     ->where('transaction_id', $transactionId)
                     ->lockForUpdate()
                     ->first();
@@ -139,7 +230,7 @@ class PaiementController extends Controller
                 $jeton = $this->acces->genererJeton();
 
                 $paiement ??= new Paiement([
-                    'prestataire' => 'fedapay',
+                    'prestataire' => $prestataire,
                     'transaction_id' => $transactionId,
                 ]);
                 $paiement->fill([

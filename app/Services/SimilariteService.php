@@ -20,6 +20,63 @@ class SimilariteService
         'ce', 'ces', 'se', 'son', 'sa', 'ses', 'ou', 'à', 'd', 'l',
     ];
 
+    /** Seuil (%) au-delà duquel un dépôt est rejeté automatiquement. */
+    public function seuil(): int
+    {
+        return (int) config('memoires.seuil_similarite', 20);
+    }
+
+    /**
+     * Analyse destinée à l'affichage (formulaire de dépôt, fiches de suivi) :
+     * même calcul que le rejet automatique, avec le mémoire comparable identifié.
+     *
+     * @return array{score: ?float, seuil: int, depasse: bool, memoire: ?Memoire}
+     */
+    public function analyser(string $titre, string $resume, int $anneeAcademiqueId, ?int $exclureId = null): array
+    {
+        $correspondance = trim($titre) === '' && trim($resume) === ''
+            ? null
+            : $this->meilleureCorrespondance($titre, $resume, $anneeAcademiqueId, $exclureId);
+
+        $score = $correspondance['score'] ?? null;
+
+        return [
+            'score' => $score,
+            'seuil' => $this->seuil(),
+            'depasse' => $score !== null && $score > $this->seuil(),
+            'memoire' => $correspondance
+                ? Memoire::with('anneeAcademique:id,libelle')->find($correspondance['memoire_id'])
+                : null,
+        ];
+    }
+
+    /**
+     * Version destinée au navigateur : le titre d'un mémoire comparable n'est
+     * communiqué que s'il est publié (aucune fuite de dépôt en attente).
+     *
+     * @param  array{score: ?float, seuil: int, depasse: bool, memoire: ?Memoire}  $analyse
+     * @return array{score: ?float, seuil: int, depasse: bool, memoire: ?array}
+     */
+    public function decrire(array $analyse): array
+    {
+        $memoire = $analyse['memoire'];
+        $publie = $memoire !== null
+            && $memoire->statut === 'valide'
+            && (is_null($memoire->date_embargo) || $memoire->date_embargo->isPast());
+
+        return [
+            'score' => $analyse['score'],
+            'seuil' => $analyse['seuil'],
+            'depasse' => $analyse['depasse'],
+            'memoire' => $memoire ? [
+                'id' => $memoire->id,
+                'titre' => $publie ? $memoire->titre : null,
+                'annee' => $memoire->anneeAcademique?->libelle,
+                'publie' => $publie,
+            ] : null,
+        ];
+    }
+
     /**
      * Retourne la meilleure correspondance trouvée parmi les années antérieures :
      * ['memoire_id' => int, 'score' => float], ou null (aucune année antérieure, ou rien trouvé).
@@ -42,6 +99,8 @@ class SimilariteService
 
         Memoire::query()
             ->whereIn('annee_academique_id', $anneesAnterieures)
+            // Un dépôt déjà rejeté n'est pas une référence : il n'a jamais rejoint le catalogue
+            ->where('statut', '!=', 'rejete')
             ->when($exclureId, fn ($q) => $q->where('id', '!=', $exclureId))
             ->select('id', 'titre', 'resume')
             ->chunkById(200, function ($memoires) use (&$meilleur, $motsA) {

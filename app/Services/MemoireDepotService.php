@@ -11,9 +11,10 @@ use RuntimeException;
 
 class MemoireDepotService
 {
-    private const SEUIL_SIMILARITE = 20;
-
-    public function __construct(private readonly SimilariteService $similarite) {}
+    public function __construct(
+        private readonly SimilariteService $similarite,
+        private readonly CouvertureService $couvertures,
+    ) {}
 
     public function deposer(
         User $deposant,
@@ -32,7 +33,7 @@ class MemoireDepotService
             $donnees['resume'],
             (int) $donnees['annee_academique_id']
         );
-        $seuilDepasse = ($correspondance['score'] ?? 0) > self::SEUIL_SIMILARITE;
+        $seuilDepasse = ($correspondance['score'] ?? 0) > $this->similarite->seuil();
 
         $memoire = Memoire::create([
             ...Arr::except($donnees, ['fichier', 'telechargement_autorise']),
@@ -55,6 +56,10 @@ class MemoireDepotService
         if ($seuilDepasse) {
             $deposant->notify(new MemoireRejeteNotification($memoire));
         }
+
+        // Page de garde pour le catalogue : une panne de rendu ne bloque jamais le dépôt
+        $this->couvertures->generer($memoire);
+        $memoire->refresh();
 
         return $memoire;
     }

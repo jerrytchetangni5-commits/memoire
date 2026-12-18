@@ -7,6 +7,7 @@ use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\Paiement;
 use App\Models\User;
+use App\Services\AccesMemoireService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -86,7 +87,7 @@ class MemoireAccessTest extends TestCase
             'transaction_id' => '13579',
             'montant' => 500,
             'statut' => Paiement::REUSSI,
-            'jeton_hash' => app(\App\Services\AccesMemoireService::class)->hacher($jeton),
+            'jeton_hash' => app(AccesMemoireService::class)->hacher($jeton),
         ]);
 
         $this->withSession(["acces_memoires.{$memoire->id}" => $jeton])
@@ -117,7 +118,7 @@ class MemoireAccessTest extends TestCase
             ->get(route('public.memoires.telechargement', $memoire))
             ->assertOk();
 
-        \Laravel\Sanctum\Sanctum::actingAs($student);
+        Sanctum::actingAs($student);
         $this->getJson('/api/memoires/'.$memoire->id.'/telechargement')
             ->assertOk();
 

@@ -59,6 +59,24 @@
                             </div>
                         @endif
 
+                        <div class="admin-review-detail">
+                            <h3><i class="bi bi-shield-check"></i> Détection de plagiat</h3>
+                            <p>
+                                <x-similarite-badge-admin :memoire="$memoire" />
+                                <span class="small text-muted ms-2">seuil de rejet automatique : {{ (int) config('memoires.seuil_similarite', 20) }} %</span>
+                            </p>
+                            @if ($memoire->memoireSimilaire)
+                                <p class="small mb-0">
+                                    Dépôt le plus proche :
+                                    @if ($memoire->memoireSimilaire->statut === 'valide')
+                                        <a class="admin-table-link" href="{{ route('public.catalogue.show', $memoire->memoireSimilaire) }}">{{ $memoire->memoireSimilaire->titre }}</a>
+                                    @else
+                                        un dépôt antérieur non publié
+                                    @endif
+                                </p>
+                            @endif
+                        </div>
+
                         @if ($memoire->encadreur)
                             <div class="admin-review-detail">
                                 <h3>Encadreur</h3>

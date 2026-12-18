@@ -33,6 +33,10 @@ return [
         'secret_key' => env('FEDAPAY_SECRET'),
         'sandbox' => env('FEDAPAY_SANDBOX', true),
         'currency' => 'XOF',
+        // Paiement de démonstration, pour tester le parcours hors ligne (jamais en production)
+        'demo' => env('FEDAPAY_DEMO', false),
+        // Force l'usage de la page de paiement hébergée au lieu du widget intégré
+        'force_lien' => env('FEDAPAY_FORCER_LIEN', false),
     ],
 
     'slack' => [

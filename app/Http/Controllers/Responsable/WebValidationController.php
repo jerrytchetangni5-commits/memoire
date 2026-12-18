@@ -23,7 +23,7 @@ class WebValidationController extends Controller
         $statut = $request->query('statut');
         $query = Memoire::query()
             ->whereIn('statut', self::STATUTS_EN_ATTENTE)
-            ->with(['filiere:id,nom', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule']);
+            ->with(['filiere:id,nom', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule', 'memoireSimilaire:id,titre,statut']);
 
         if (in_array($statut, self::STATUTS_EN_ATTENTE, true)) {
             $query->where('statut', $statut);
@@ -44,7 +44,7 @@ class WebValidationController extends Controller
         $validation->authorizeMemoire($request->user(), $memoire);
         abort_unless(in_array($memoire->statut, self::STATUTS_EN_ATTENTE, true), 404);
 
-        $memoire->load(['filiere:id,nom,code', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule']);
+        $memoire->load(['filiere:id,nom,code', 'anneeAcademique:id,libelle', 'etudiant:id,nom,prenom,matricule', 'memoireSimilaire:id,titre,statut']);
 
         return view('responsable.validations.show', compact('memoire'));
     }

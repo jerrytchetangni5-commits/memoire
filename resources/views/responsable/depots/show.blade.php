@@ -62,6 +62,20 @@
                     <dd class="col-sm-9">{{ $memoire->filiere->nom }}</dd>
                     <dt class="col-sm-3">Année académique</dt>
                     <dd class="col-sm-9">{{ $memoire->anneeAcademique->libelle }}</dd>
+                    <dt class="col-sm-3">Détection de plagiat</dt>
+                    <dd class="col-sm-9">
+                        <x-similarite-badge-admin :memoire="$memoire" />
+                        @if ($memoire->memoireSimilaire)
+                            <span class="ms-2 small text-muted">
+                                mémoire le plus proche :
+                                @if ($memoire->memoireSimilaire->statut === 'valide')
+                                    <a href="{{ route('public.catalogue.show', $memoire->memoireSimilaire) }}" class="admin-table-link">{{ $memoire->memoireSimilaire->titre }}</a>
+                                @else
+                                    un dépôt antérieur non publié
+                                @endif
+                            </span>
+                        @endif
+                    </dd>
                     @if ($memoire->encadreur)
                         <dt class="col-sm-3">Encadreur</dt>
                         <dd class="col-sm-9">{{ $memoire->encadreur }}</dd>

@@ -24,22 +24,87 @@ function initializeReader(root) {
     let lastSavedLocation;
     const secureReading = root.dataset.secureReading === '1';
 
+    // Message passager (copie, impression, capture) : discret, non bloquant, accessible
+    function avertir(message) {
+        let bandeau = root.querySelector('[data-secure-warning]');
+
+        if (!bandeau) {
+            bandeau = document.createElement('p');
+            bandeau.dataset.secureWarning = '';
+            bandeau.setAttribute('role', 'alert');
+            bandeau.className =
+                'm-0 border-b border-amber-500 bg-amber-50 px-4 py-2 text-sm text-amber-900';
+            root.prepend(bandeau);
+        }
+
+        bandeau.textContent = message;
+        clearTimeout(avertir.minuterie);
+        avertir.minuterie = setTimeout(() => bandeau.remove(), 4000);
+    }
+
     if (secureReading) {
+        // 1. Clic droit et glisser-déposer des pages
         root.addEventListener('contextmenu', (event) => event.preventDefault());
         root.addEventListener('dragstart', (event) => event.preventDefault());
 
-        document.addEventListener('keydown', (event) => {
-            const key = event.key.toLowerCase();
-            const blockedKey = ['p', 's', 'c', 'x', 'a', 'u'].includes(key);
-            const blockedControl = event.ctrlKey
-                && (blockedKey || (event.shiftKey && ['i', 'j', 'c'].includes(key)));
+        // 2. Copie : on vide le presse-papiers au lieu de laisser partir le texte
+        ['copy', 'cut'].forEach((evenement) => {
+            document.addEventListener(
+                evenement,
+                (event) => {
+                    event.preventDefault();
+                    event.clipboardData?.setData('text/plain', '');
+                    avertir('Copie désactivée : ce mémoire est protégé par un filigrane.');
+                },
+                true
+            );
+        });
 
-            if (blockedControl || event.key === 'F12' || key === 'printscreen') {
+        document.addEventListener('selectstart', (event) => {
+            if (root.contains(event.target)) {
                 event.preventDefault();
-                event.stopPropagation();
             }
-        }, true);
+        });
 
+        // 3. Raccourcis de capture, d'enregistrement et d'impression
+        document.addEventListener(
+            'keydown',
+            (event) => {
+                const key = event.key.toLowerCase();
+                const avecModificateur = event.ctrlKey || event.metaKey;
+                const bloque = avecModificateur && ['p', 's', 'c', 'x', 'a', 'u'].includes(key);
+                const outils = event.key === 'F12' || (avecModificateur && event.shiftKey && ['i', 'j', 'c'].includes(key));
+
+                if (bloque || outils) {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (key === 'p') {
+                        avertir('Impression désactivée : ce mémoire est protégé.');
+                    }
+                }
+
+                // Touche Impr. écran (Windows) : la capture part au système, on masque le document
+                if (key === 'printscreen' || key === 'snapshot') {
+                    root.classList.add('is-hidden');
+                    avertir('Capture d’écran détectée : le document est masqué.');
+                    setTimeout(() => root.classList.remove('is-hidden'), 2500);
+                }
+            },
+            true
+        );
+
+        // 4. Impression (Ctrl+P, menu du navigateur, impression silencieuse)
+        document.addEventListener('beforeprint', () => root.classList.add('is-hidden'));
+        document.addEventListener('afterprint', () => root.classList.remove('is-hidden'));
+
+        const impressionNative = window.print?.bind(window);
+
+        if (impressionNative) {
+            window.print = () => avertir('Impression désactivée : ce mémoire est protégé.');
+        }
+
+        // 5. Onglet inactif ou fenêtre sans focus : le document se brouille
         document.addEventListener('visibilitychange', () => {
             root.classList.toggle('is-hidden', document.hidden);
         });

@@ -1,3 +1,15 @@
+if (document.querySelector('[data-extraction]')) {
+    import('./extraction-document.js').catch((reason) => {
+        console.error('Remplissage automatique indisponible.', reason);
+    });
+}
+
+if (document.querySelector('[data-similarite]')) {
+    import('./similarite.js').catch((reason) => {
+        console.error('Détection de similarité indisponible.', reason);
+    });
+}
+
 if (document.querySelector('[data-pdf-reader]')) {
     import('./pdf-reader.js').catch((reason) => {
         console.error('Unable to initialize the PDF reader.', reason);

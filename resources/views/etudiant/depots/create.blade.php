@@ -42,6 +42,9 @@
 
             <p class="text-sm text-slate-600">Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».</p>
 
+            {{-- Le PDF est lu d'abord : les champs ci-dessous sont pré-remplis --}}
+            <x-extraction-document :utilisateur="trim((auth()->user()->prenom ?? '').' '.(auth()->user()->nom ?? ''))" />
+
             <x-field id="titre" label="Titre du mémoire" maxlength="255" required />
 
             {{-- Résumé --}}
@@ -104,24 +107,8 @@
                 @enderror
             </div>
 
-            {{-- Fichier PDF --}}
-            <div>
-                <label for="fichier" class="{{ $libelle }}">Fichier du mémoire</label>
-                <p id="fichier-aide" class="mb-2 text-sm text-slate-600">Format PDF, 20 Mo maximum.</p>
-                <input
-                    id="fichier"
-                    name="fichier"
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    required
-                    aria-describedby="fichier-aide @error('fichier') fichier-erreur @enderror"
-                    @error('fichier') aria-invalid="true" @enderror
-                    class="block w-full cursor-pointer rounded-lg border border-slate-500 bg-white text-sm text-slate-700 file:mr-4 file:h-12 file:cursor-pointer file:border-0 file:bg-slate-100 file:px-4 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200"
-                >
-                @error('fichier')
-                    <p id="fichier-erreur" class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
+            {{-- Détection de plagiat : la vérification se fait pendant la saisie --}}
+            <x-similarite-panneau :url="route('etudiant.depots.similarite')" />
 
             <div>
                 <p class="rounded-lg border border-slate-300 p-4 text-sm text-slate-700">
@@ -130,7 +117,8 @@
             </div>
 
             <p class="text-sm text-slate-600">
-                À l’envoi, votre mémoire est comparé aux dépôts existants. Un contenu trop proche d’un autre mémoire est rejeté automatiquement.
+                À l’envoi, la même comparaison est refaite côté serveur : au-delà de
+                {{ (int) config('memoires.seuil_similarite', 20) }} %, le dépôt est rejeté automatiquement et vous êtes notifié.
             </p>
 
             <div class="flex flex-col gap-3 sm:flex-row">

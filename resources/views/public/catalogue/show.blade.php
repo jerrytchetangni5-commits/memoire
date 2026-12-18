@@ -64,6 +64,21 @@
                 </div>
             @endif
 
+            @if ($memoire->couverture_url)
+                {{-- Page de garde : image du PDF, jamais le PDF lui-même --}}
+                <figure class="overflow-hidden rounded-xl border border-slate-300 bg-white">
+                    <img
+                        src="{{ $memoire->couverture_url }}"
+                        alt="Page de garde du mémoire : {{ $memoire->titre }}"
+                        width="320"
+                        height="427"
+                        decoding="async"
+                        class="h-auto w-full object-cover object-top"
+                    >
+                    <figcaption class="border-t border-slate-300 px-4 py-2 text-xs text-slate-600">Page de garde du mémoire</figcaption>
+                </figure>
+            @endif
+
             <dl class="space-y-4 rounded-xl border border-slate-300 bg-white p-5 text-sm">
                 @if ($memoire->filiere)
                     <div>
@@ -150,11 +165,79 @@
                         Le module de paiement n’a pas pu se charger. Vérifiez votre connexion puis rechargez la page.
                     </p>
 
+                    <div id="alerte-lenteur" role="alert" hidden class="mt-4 space-y-2 rounded-lg border border-amber-500 bg-amber-50 p-4 text-sm text-amber-900">
+                        <p>
+                            La fenêtre de paiement ne s’est pas ouverte (le service FedaPay met trop de temps à répondre).
+                            Utilisez la page de paiement directe ci-dessous : elle passe par un autre serveur de FedaPay.
+                        </p>
+                        <p>
+                            <a href="{{ route('public.paiement.lien', $memoire) }}" class="font-semibold underline underline-offset-2">
+                                Continuer sur la page de paiement FedaPay
+                            </a>
+                        </p>
+                    </div>
+
+                    @if ($paiementEnCours)
+                        <div class="mt-4 space-y-2 rounded-lg border border-slate-400 bg-slate-50 p-4 text-sm text-slate-800">
+                            <p class="font-medium">
+                                Paiement en cours (référence #{{ $paiementEnCours['transaction_id'] }}).
+                            </p>
+                            <p>
+                                Si vous venez de payer sur la page FedaPay, cliquez ci-dessous : l’accès est vérifié et ouvert
+                                automatiquement, sans ressaisir de numéro de reçu.
+                            </p>
+                            <form method="POST" action="{{ route('public.paiement.verifier', $memoire) }}">
+                                @csrf
+                                <button type="submit" data-loading="Vérification…" class="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-4 text-sm font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60">
+                                    <x-icone name="circle-check" class="size-4" />
+                                    J’ai payé — vérifier mon paiement
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+
+                    @unless ($fedapay['widget'])
+                        <p class="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+                            La fenêtre de paiement intégrée est momentanément indisponible chez FedaPay.
+                            Le bouton ci-dessous ouvre la page de paiement sécurisée de FedaPay, qui fonctionne normalement.
+                        </p>
+                    @endunless
+
                     <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <button id="btn-payer" type="button" class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]">
-                            <x-icone name="credit-card" class="size-5" />
-                            Payer {{ $prixAffiche }}
-                        </button>
+                        @if ($fedapay['widget'])
+                            <button id="btn-payer" type="button" class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]">
+                                <x-icone name="credit-card" class="size-5" />
+                                Payer {{ $prixAffiche }}
+                            </button>
+                            <a
+                                href="{{ route('public.paiement.lien', $memoire) }}"
+                                class="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-slate-500 bg-white px-5 text-base font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50"
+                            >
+                                <x-icone name="external-link" class="size-5" />
+                                Payer sur la page FedaPay
+                            </a>
+                        @else
+                            <a
+                                href="{{ route('public.paiement.lien', $memoire) }}"
+                                class="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]"
+                            >
+                                <x-icone name="credit-card" class="size-5" />
+                                Payer {{ $prixAffiche }} sur la page FedaPay
+                            </a>
+                        @endif
+                        @if ($fedapay['demo'])
+                            <form method="POST" action="{{ route('public.paiement.demo', $memoire) }}" data-loading="Simulation…">
+                                @csrf
+                                <button type="submit" class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-amber-600 bg-amber-50 px-5 text-base font-medium text-amber-900 transition-colors duration-200 hover:bg-amber-100">
+                                    <x-icone name="lock" class="size-5" />
+                                    Paiement de démonstration (sans payer)
+                                </button>
+                            </form>
+                            <p class="mt-2 text-sm text-amber-900 sm:mt-0">
+                                Mode test local : ce bouton délivre un code d’accès sans passer par FedaPay, pour vérifier
+                                tout le parcours. Il n’existe pas en production.
+                            </p>
+                        @endif
                         @guest
                             <p class="text-sm text-slate-600">
                                 Étudiant de l’ENEAM ?
@@ -236,14 +319,48 @@
     </div>
 @endsection
 
-@if (! $acces)
+@if (! $acces && $fedapay['widget'])
     @push('scripts')
         <script src="https://cdn.fedapay.com/checkout.js?v=1.1.7"></script>
         <script>
             (function () {
                 var bouton = document.getElementById('btn-payer');
                 var erreur = document.getElementById('erreur-widget');
+                var alerteLenteur = document.getElementById('alerte-lenteur');
                 if (!bouton) { return; }
+
+                // FedaPay peut mettre très longtemps (voire ne jamais répondre) : au-delà de 20 s,
+                // on le dit clairement au lieu de laisser une fenêtre vide sans explication.
+                function surveillerWidget() {
+                    var debut = Date.now();
+                    var iframe = null;
+                    var chargee = false;
+
+                    var minuteur = setInterval(function () {
+                        if (!iframe) {
+                            iframe = document.querySelector('iframe[id^="fedapay_iframe_"]');
+
+                            if (iframe) {
+                                iframe.addEventListener('load', function () {
+                                    chargee = true;
+
+                                    if (alerteLenteur) { alerteLenteur.hidden = true; }
+                                });
+                            }
+                        }
+
+                        if (chargee) {
+                            clearInterval(minuteur);
+                            return;
+                        }
+
+                        if (Date.now() - debut > 20000) {
+                            clearInterval(minuteur);
+
+                            if (alerteLenteur) { alerteLenteur.hidden = false; }
+                        }
+                    }, 500);
+                }
 
                 bouton.addEventListener('click', async function () {
                     if (typeof FedaPay === 'undefined' || typeof FedaPay.init !== 'function') {
@@ -268,18 +385,31 @@
                             throw new Error(donnees.message || 'Le paiement ne peut pas être préparé pour le moment.');
                         }
 
+                        // Checkout.js appelle onComplete avec UN SEUL objet : { reason, transaction }
+                        // (voir cdn.fedapay.com/checkout.js). Toute autre signature casse le retour de paiement.
                         var widget = FedaPay.init({
                             public_key: @json($fedapay['cle']),
                             environment: @json($fedapay['sandbox'] ? 'sandbox' : 'live'),
-                            transaction: { id: donnees.transaction_id },
-                            onComplete: function (reason, transaction) {
-                                if (reason === FedaPay.CHECKOUT_COMPLETED && transaction && /^\d+$/.test(String(transaction.id))) {
-                                    document.getElementById('transaction_id_widget').value = transaction.id;
-                                    document.getElementById('formulaire-paiement').submit();
-                                }
+                            locale: 'fr',
+                            transaction: {
+                                id: donnees.transaction_id,
+                                amount: donnees.montant,
+                                description: donnees.description
+                            },
+                            onComplete: function (resultat) {
+                                var transaction = resultat && resultat.transaction;
+                                var id = transaction && transaction.id != null ? String(transaction.id) : '';
+
+                                // La confirmation réelle (statut, montant, mémoire, devise) est
+                                // refaite côté serveur : ici on transmet seulement la référence.
+                                if (!/^\d+$/.test(id)) { return; }
+
+                                document.getElementById('transaction_id_widget').value = id;
+                                document.getElementById('formulaire-paiement').submit();
                             }
                         });
                         widget.open();
+                        surveillerWidget();
                     } catch (e) {
                         erreur.textContent = e.message || 'Le paiement ne peut pas être préparé pour le moment.';
                         erreur.hidden = false;

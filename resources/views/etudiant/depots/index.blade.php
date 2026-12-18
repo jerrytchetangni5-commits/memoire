@@ -27,8 +27,9 @@
                         <h2 class="font-heading text-xl font-semibold leading-snug text-slate-900">
                             <a href="{{ route('etudiant.depots.show', $memoire) }}" class="underline-offset-2 hover:underline focus-visible:outline-none after:absolute after:inset-0 after:content-['']">{{ $memoire->titre }}</a>
                         </h2>
-                        <div class="shrink-0">
+                        <div class="flex shrink-0 flex-wrap gap-2">
                             <x-statut-badge :statut="$memoire->statut" />
+                            <x-similarite-badge :memoire="$memoire" />
                         </div>
                     </div>
 

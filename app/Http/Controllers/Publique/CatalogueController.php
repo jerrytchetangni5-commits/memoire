@@ -9,6 +9,7 @@ use App\Models\Filiere;
 use App\Models\Lecture;
 use App\Models\Memoire;
 use App\Services\AccesMemoireService;
+use App\Services\FedaPayService;
 use App\Services\LectureProgressService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,6 +21,7 @@ class CatalogueController extends Controller
     public function __construct(
         private readonly AccesMemoireService $acces,
         private readonly LectureProgressService $progression,
+        private readonly FedaPayService $fedapay,
     ) {}
 
     // Page publique : aucune connexion requise
@@ -88,11 +90,19 @@ class CatalogueController extends Controller
             'estFavori' => $user
                 ? Favori::where('user_id', $user->id)->where('memoire_id', $memoire->id)->exists()
                 : false,
+            // Paiement lancé sur la page hébergée FedaPay : au retour, vérification en un clic
+            'paiementEnCours' => ($enCours = $request->session()->get('paiement_en_cours'))
+                && is_array($enCours)
+                && (int) ($enCours['memoire_id'] ?? 0) === $memoire->id
+                    ? $enCours
+                    : null,
             'prix' => (int) config('memoires.prix_acces'),
             'devise' => config('memoires.devise'),
             'fedapay' => [
                 'cle' => config('services.fedapay.public_key'),
                 'sandbox' => (bool) config('services.fedapay.sandbox'),
+                'demo' => $this->fedapay->demoActive(),
+                'widget' => $this->fedapay->pagePaiementJoignable(),
             ],
         ]);
     }

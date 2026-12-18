@@ -2,6 +2,18 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import 'admin-lte/dist/js/adminlte.js';
 import Chart from 'chart.js/auto';
 
+if (document.querySelector('[data-extraction]')) {
+    import('./extraction-document.js').catch((reason) => {
+        console.error('Remplissage automatique indisponible.', reason);
+    });
+}
+
+if (document.querySelector('[data-similarite]')) {
+    import('./similarite.js').catch((reason) => {
+        console.error('Détection de similarité indisponible.', reason);
+    });
+}
+
 const chartCanvas = document.getElementById('memoires-par-filiere');
 const chartDataElement = document.getElementById('memoires-par-filiere-data');
 

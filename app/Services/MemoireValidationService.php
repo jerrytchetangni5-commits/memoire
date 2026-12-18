@@ -49,6 +49,11 @@ class MemoireValidationService
             $memoire->etudiant->notify(new MemoireValideNotification($memoire));
         }
 
+        // Le catalogue affiche la page de garde : on la génère si elle manque encore
+        if (! $memoire->couverture) {
+            app(CouvertureService::class)->generer($memoire);
+        }
+
         return $memoire;
     }
 

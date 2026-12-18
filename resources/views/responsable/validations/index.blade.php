@@ -68,6 +68,7 @@
                                     <span class="admin-status-badge {{ $memoire->statut === 'soumis' ? 'admin-status-blue' : 'admin-status-orange' }}">
                                         <span></span>{{ $memoire->statut === 'soumis' ? 'Soumis' : 'En vérification' }}
                                     </span>
+                                    <div class="mt-1"><x-similarite-badge-admin :memoire="$memoire" /></div>
                                 </td>
                                 <td>{{ $memoire->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="text-end">

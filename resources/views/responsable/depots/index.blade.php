@@ -32,6 +32,7 @@
                             <th scope="col">Filière</th>
                             <th scope="col">Année académique</th>
                             <th scope="col">Statut</th>
+                            <th scope="col">Similarité</th>
                             <th scope="col">Déposé le</th>
                             <th scope="col" class="text-end">Dossier</th>
                         </tr>
@@ -59,6 +60,7 @@
                                         } }}
                                     </span>
                                 </td>
+                                <td><x-similarite-badge-admin :memoire="$memoire" /></td>
                                 <td>{{ $memoire->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="text-end">
                                     <a class="admin-table-link" href="{{ route('responsable.depots.show', $memoire) }}">
@@ -68,7 +70,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6">
+                                <td colspan="7">
                                     <div class="admin-empty-state">
                                         <span class="admin-empty-icon"><i class="bi bi-cloud-upload"></i></span>
                                         <h3>Aucun dépôt pour le moment</h3>

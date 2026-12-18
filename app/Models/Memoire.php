@@ -27,6 +27,7 @@ class Memoire extends Model
         'filiere_id',
         'annee_academique_id',
         'fichier',
+        'couverture',
         'statut',
         'motif_rejet',
         'valide_par',
@@ -63,6 +64,12 @@ class Memoire extends Model
     public function etudiant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** URL de la page de garde (null si elle n'a pas encore été générée). */
+    public function getCouvertureUrlAttribute(): ?string
+    {
+        return $this->couverture ? route('public.couvertures.show', $this) : null;
     }
 
     public function getAuteurCompletAttribute(): string

@@ -14,6 +14,7 @@ use App\Http\Controllers\Etudiant\FavoriController;
 use App\Http\Controllers\Etudiant\HistoriqueController;
 use App\Http\Controllers\Etudiant\NotificationController;
 use App\Http\Controllers\Publique\CatalogueController;
+use App\Http\Controllers\Publique\CouvertureController;
 use App\Http\Controllers\Publique\LectureController;
 use App\Http\Controllers\Publique\LectureProgressController;
 use App\Http\Controllers\Publique\PaiementController;
@@ -81,6 +82,8 @@ Route::middleware('role:responsable')
 
         Route::get('/mes-depots', [ResponsableDepotController::class, 'index'])->name('depots.index');
         Route::get('/mes-depots/nouveau', [ResponsableDepotController::class, 'create'])->name('depots.create');
+        Route::post('/mes-depots/similarite', [ResponsableDepotController::class, 'similarite'])
+            ->middleware('throttle:30,1')->name('depots.similarite');
         Route::post('/mes-depots', [ResponsableDepotController::class, 'store'])
             ->middleware('throttle:10,1')->name('depots.store');
         Route::get('/mes-depots/{memoire}', [ResponsableDepotController::class, 'show'])->name('depots.show');
@@ -138,12 +141,26 @@ Route::name('public.')->group(function () {
     Route::get('/catalogue', [CatalogueController::class, 'index'])->name('catalogue.index');
     Route::get('/catalogue/{memoire}', [CatalogueController::class, 'show'])->name('catalogue.show');
 
+    // Page de garde du mémoire : une image, jamais le PDF
+    Route::get('/memoires/{memoire}/couverture', CouvertureController::class)
+        ->name('couvertures.show');
+
     Route::post('/catalogue/{memoire}/paiement/transaction', [PaiementController::class, 'initialiser'])
         ->middleware('throttle:10,1')->name('paiement.transaction');
     Route::post('/catalogue/{memoire}/paiement', [PaiementController::class, 'store'])
         ->middleware('throttle:10,1')->name('paiement.store');
     Route::post('/catalogue/{memoire}/acces', [PaiementController::class, 'acces'])
         ->middleware('throttle:10,1')->name('acces.store');
+
+    // Page de paiement hébergée par FedaPay (voie de secours si le widget ne s'ouvre pas)
+    Route::get('/catalogue/{memoire}/paiement/lien', [PaiementController::class, 'lien'])
+        ->middleware('throttle:10,1')->name('paiement.lien');
+    Route::post('/catalogue/{memoire}/paiement/verifier', [PaiementController::class, 'verifierEnCours'])
+        ->middleware('throttle:10,1')->name('paiement.verifier');
+
+    // Paiement de démonstration : n'existe que si FEDAPAY_DEMO=true en local (404 sinon)
+    Route::post('/catalogue/{memoire}/paiement/demo', [PaiementController::class, 'simuler'])
+        ->middleware('throttle:10,1')->name('paiement.demo');
 
     Route::get('/memoires/{memoire}/lecture', [LectureController::class, 'lire'])->name('memoires.lecture');
     Route::post('/memoires/{memoire}/progression-lecture', [LectureProgressController::class, 'store'])
@@ -161,6 +178,9 @@ Route::middleware('auth')->group(function () {
         // Mes dépôts : liste, formulaire, enregistrement, détail
         Route::get('/mes-depots', [DepotController::class, 'index'])->name('depots.index');
         Route::get('/mes-depots/nouveau', [DepotController::class, 'create'])->name('depots.create');
+        // Vérification de similarité en direct pendant la saisie (titre + résumé)
+        Route::post('/mes-depots/similarite', [DepotController::class, 'similarite'])
+            ->middleware('throttle:30,1')->name('depots.similarite');
         Route::post('/mes-depots', [DepotController::class, 'store'])
             ->middleware('throttle:10,1')->name('depots.store');
         Route::get('/mes-depots/{memoire}', [DepotController::class, 'show'])->name('depots.show');
