@@ -54,32 +54,6 @@
     filter: blur(18px);
 }
 
-/* Filigrane : identifie le lecteur sur chaque page (photo d’écran comprise) */
-.secure-watermark {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: space-around;
-    justify-content: space-around;
-    gap: 1.5rem 2rem;
-    overflow: hidden;
-    opacity: 0.16;
-    pointer-events: none;
-    -webkit-user-select: none;
-    user-select: none;
-}
-
-.secure-watermark span {
-    color: #0f172a;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    transform: rotate(-24deg);
-}
-
 .secure-print-notice {
     display: none;
 }

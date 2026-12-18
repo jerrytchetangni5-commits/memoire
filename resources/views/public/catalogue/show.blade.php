@@ -196,56 +196,73 @@
                         </div>
                     @endif
 
-                    @unless ($fedapay['widget'])
-                        <p class="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
-                            La fenêtre de paiement intégrée est momentanément indisponible chez FedaPay.
-                            Le bouton ci-dessous ouvre la page de paiement sécurisée de FedaPay, qui fonctionne normalement.
+                    @unless ($fedapay['configure'])
+                        <p class="mt-4 rounded-lg border border-amber-500 bg-amber-50 p-4 text-sm text-amber-900">
+                            Le paiement en ligne n’est pas encore configuré (clés FedaPay absentes).
+                            Contactez la bibliothèque pour obtenir un code d’accès.
                         </p>
                     @endunless
 
-                    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-                        @if ($fedapay['widget'])
-                            <button id="btn-payer" type="button" class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]">
-                                <x-icone name="credit-card" class="size-5" />
-                                Payer {{ $prixAffiche }}
-                            </button>
-                            <a
-                                href="{{ route('public.paiement.lien', $memoire) }}"
-                                class="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-slate-500 bg-white px-5 text-base font-medium text-slate-800 transition-colors duration-200 hover:bg-slate-50"
-                            >
-                                <x-icone name="external-link" class="size-5" />
-                                Payer sur la page FedaPay
-                            </a>
-                        @else
-                            <a
-                                href="{{ route('public.paiement.lien', $memoire) }}"
-                                class="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)]"
-                            >
-                                <x-icone name="credit-card" class="size-5" />
-                                Payer {{ $prixAffiche }} sur la page FedaPay
-                            </a>
-                        @endif
-                        @if ($fedapay['demo'])
-                            <form method="POST" action="{{ route('public.paiement.demo', $memoire) }}" data-loading="Simulation…">
-                                @csrf
-                                <button type="submit" class="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-amber-600 bg-amber-50 px-5 text-base font-medium text-amber-900 transition-colors duration-200 hover:bg-amber-100">
-                                    <x-icone name="lock" class="size-5" />
-                                    Paiement de démonstration (sans payer)
+                    @if ($fedapay['configure'])
+                        @unless ($fedapay['widget'])
+                            <p class="mt-4 rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+                                La fenêtre de paiement intégrée est momentanément indisponible chez FedaPay.
+                                Le bouton ci-dessous ouvre la page de paiement sécurisée de FedaPay, qui fonctionne normalement.
+                            </p>
+                        @endunless
+                    @endif
+
+                    @if ($fedapay['configure'] || $fedapay['demo'])
+                        {{-- Actions de paiement : pleine largeur sur mobile, côte à côte dès sm --}}
+                        <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                            @if ($fedapay['configure'] && $fedapay['widget'])
+                                <button
+                                    id="btn-payer"
+                                    type="button"
+                                    class="inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[color:var(--color-primary)] px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-[color:var(--color-primary-hover)] sm:w-auto"
+                                >
+                                    <x-icone name="credit-card" class="size-5" />
+                                    Payer {{ $prixAffiche }}
                                 </button>
-                            </form>
-                            <p class="mt-2 text-sm text-amber-900 sm:mt-0">
-                                Mode test local : ce bouton délivre un code d’accès sans passer par FedaPay, pour vérifier
-                                tout le parcours. Il n’existe pas en production.
-                            </p>
-                        @endif
-                        @guest
-                            <p class="text-sm text-slate-600">
-                                Étudiant de l’ENEAM ?
-                                <a href="{{ route('login') }}" class="font-medium text-[color:var(--color-primary)] underline underline-offset-2">Connectez-vous</a>
-                                pour lire gratuitement.
-                            </p>
-                        @endguest
-                    </div>
+                            @endif
+
+                            @if ($fedapay['configure'])
+                                <a
+                                    href="{{ route('public.paiement.lien', $memoire) }}"
+                                    @class([
+                                        'inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-base font-medium transition-colors duration-200 sm:w-auto',
+                                        'bg-[color:var(--color-primary)] text-white hover:bg-[color:var(--color-primary-hover)]' => ! $fedapay['widget'],
+                                        'border border-slate-500 bg-white text-slate-800 hover:bg-slate-50' => $fedapay['widget'],
+                                    ])
+                                >
+                                    <x-icone :name="$fedapay['widget'] ? 'external-link' : 'credit-card'" class="size-5" />
+                                    {{ $fedapay['widget'] ? 'Payer sur la page FedaPay' : 'Payer '.$prixAffiche.' sur la page FedaPay' }}
+                                </a>
+                            @endif
+
+                            @if ($fedapay['demo'])
+                                <form method="POST" action="{{ route('public.paiement.demo', $memoire) }}" data-loading="Simulation…" class="w-full shrink-0 sm:w-auto">
+                                    @csrf
+                                    <button
+                                        type="submit"
+                                        title="Réservé aux tests locaux : délivre un code d’accès sans paiement réel."
+                                        class="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-amber-600 bg-amber-50 px-5 text-base font-medium text-amber-900 transition-colors duration-200 hover:bg-amber-100 sm:w-auto"
+                                    >
+                                        <x-icone name="lock" class="size-5" />
+                                        Paiement de test (sans frais)
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+
+                    @guest
+                        <p class="mt-4 text-sm text-slate-600">
+                            Étudiant de l’ENEAM ?
+                            <a href="{{ route('login') }}" class="font-medium text-[color:var(--color-primary)] underline underline-offset-2">Connectez-vous</a>
+                            pour lire gratuitement.
+                        </p>
+                    @endguest
 
                     {{-- Envoi de la référence de transaction : la confirmation réelle se fait côté serveur --}}
                     <form id="formulaire-paiement" method="POST" action="{{ route('public.paiement.store', $memoire) }}" class="hidden">
@@ -319,7 +336,7 @@
     </div>
 @endsection
 
-@if (! $acces && $fedapay['widget'])
+@if (! $acces && $fedapay['configure'] && $fedapay['widget'])
     @push('scripts')
         <script src="https://cdn.fedapay.com/checkout.js?v=1.1.7"></script>
         <script>

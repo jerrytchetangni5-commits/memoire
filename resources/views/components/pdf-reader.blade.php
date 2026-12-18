@@ -1,8 +1,4 @@
-@props(['title', 'pdfUrl', 'progressUrl' => null, 'progression' => null, 'secureReading' => false, 'filigrane' => null])
-@php
-    // Filigrane : identifie le lecteur pour décourager la diffusion d'une capture
-    $filigrane = $filigrane ?: trim((auth()->user()?->email ?? 'Lecteur externe').' · '.now()->format('d/m/Y H:i'));
-@endphp
+@props(['title', 'pdfUrl', 'progressUrl' => null, 'progression' => null, 'secureReading' => false])
 
 <div
     data-pdf-reader
@@ -32,7 +28,7 @@
     @if ($secureReading)
         <p class="flex items-center gap-2 border-b border-slate-300 bg-slate-50 px-4 py-2 text-xs text-slate-700">
             <x-icone name="lock" class="size-4" />
-            Lecture protégée : chaque page porte un filigrane à votre identifiant, la copie et l’impression sont bloquées.
+            Lecture protégée : la copie et l’impression sont bloquées.
         </p>
     @endif
 
@@ -40,15 +36,6 @@
         <div data-pdf-container aria-label="{{ $title }}" class="pdf-reader-viewport absolute inset-0">
             <div data-pdf-viewer class="pdfViewer"></div>
         </div>
-
-        @if ($secureReading)
-            {{-- Filigrane au-dessus des pages : texte répété, non sélectionnable, non cliquable --}}
-            <div class="secure-watermark" aria-hidden="true">
-                @for ($i = 0; $i < 36; $i++)
-                    <span>{{ $filigrane }}</span>
-                @endfor
-            </div>
-        @endif
     </div>
     <p data-pdf-save-error role="alert" hidden class="m-4 rounded-lg border border-amber-500 bg-amber-50 p-4 text-sm text-amber-900">
         La position de lecture n’a pas pu être enregistrée. Elle sera réessayée lors de votre prochaine action.

@@ -101,6 +101,7 @@ class CatalogueController extends Controller
             'fedapay' => [
                 'cle' => config('services.fedapay.public_key'),
                 'sandbox' => (bool) config('services.fedapay.sandbox'),
+                'configure' => $this->fedapay->estConfigure(),
                 'demo' => $this->fedapay->demoActive(),
                 'widget' => $this->fedapay->pagePaiementJoignable(),
             ],

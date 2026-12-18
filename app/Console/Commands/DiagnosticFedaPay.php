@@ -33,6 +33,7 @@ class DiagnosticFedaPay extends Command
         $this->newLine();
         $this->controlerHote('API', $this->hoteApi());
         $this->controlerHote('page de paiement', $this->hoteCheckout());
+        $this->controlerPrefixes();
 
         if (! $fedapay->estConfigure()) {
             $this->newLine();
@@ -61,6 +62,11 @@ class DiagnosticFedaPay extends Command
                 $transactionId = $fedapay->creerTransaction($memoire);
             } catch (RuntimeException $e) {
                 $this->error('Création impossible : '.$e->getMessage());
+
+                if (str_contains($e->getMessage(), 'HTTP 401') || str_contains($e->getMessage(), 'HTTP 403')) {
+                    $this->line('  Les cles sont refusees : verifiez FEDAPAY_SECRET (les deux cles doivent venir du meme compte).');
+                }
+
                 $this->aides();
 
                 return self::FAILURE;
@@ -153,6 +159,38 @@ class DiagnosticFedaPay extends Command
         fclose($connexion);
 
         $this->line(sprintf('<info>ok</info> %s (%s) joignable en %d ms', $libelle, $hote, $duree));
+    }
+
+    /**
+     * Coherence des cles avec l'environnement : une cle Live en mode Sandbox (ou
+     * l'inverse) est la cause la plus frequente d'un paiement qui ne s'ouvre pas.
+     * L'acceptation reelle des cles est verifiee juste apres par la creation
+     * d'une transaction de test.
+     */
+    private function controlerPrefixes(): void
+    {
+        $public = (string) config('services.fedapay.public_key');
+        $secret = (string) config('services.fedapay.secret_key');
+        $sandbox = (bool) config('services.fedapay.sandbox');
+        $probleme = false;
+
+        if ($sandbox && $public !== '' && ! str_contains($public, '_sandbox')) {
+            $this->line('<error>x</error> FEDAPAY_PUBLIC_KEY n est pas une cle sandbox (pk_sandbox_...) alors que FEDAPAY_SANDBOX=true');
+            $probleme = true;
+        }
+
+        if ($sandbox && $secret !== '' && ! str_contains($secret, '_sandbox')) {
+            $this->line('<error>x</error> FEDAPAY_SECRET n est pas une cle sandbox (sk_sandbox_...) alors que FEDAPAY_SANDBOX=true');
+            $probleme = true;
+        }
+
+        if (! $sandbox) {
+            $this->line('<comment>!</comment> Mode LIVE : chaque paiement est un encaissement reel.');
+        }
+
+        if ($probleme) {
+            $this->line('  Regenerez les cles dans app.fedapay.me > Developpeurs, puis « php artisan config:clear ».');
+        }
     }
 
     private function hoteApi(): string

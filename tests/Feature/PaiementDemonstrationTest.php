@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Paiement de démonstration : il permet de tester tout le parcours quand la page
+ * Paiement de test (sans frais) : il permet de tester tout le parcours quand la page
  * de paiement FedaPay est injoignable, et ne doit JAMAIS exister en production.
  */
 class PaiementDemonstrationTest extends TestCase
@@ -75,6 +75,22 @@ class PaiementDemonstrationTest extends TestCase
             ->assertSee('data-pdf-reader', false);
     }
 
+    public function test_the_page_explains_that_payment_is_not_configured_without_keys(): void
+    {
+        $memoire = $this->createMemoire();
+
+        config([
+            'services.fedapay.public_key' => null,
+            'services.fedapay.secret_key' => null,
+            'services.fedapay.demo' => false,
+        ]);
+
+        $this->get(route('public.catalogue.show', $memoire))
+            ->assertOk()
+            ->assertSee('Le paiement en ligne n’est pas encore configuré')
+            ->assertDontSee('Payer sur la page FedaPay');
+    }
+
     public function test_payment_panel_shows_the_demo_button_only_in_demo_mode(): void
     {
         $memoire = $this->createMemoire();
@@ -82,12 +98,12 @@ class PaiementDemonstrationTest extends TestCase
         config(['services.fedapay.demo' => false]);
         $this->get(route('public.catalogue.show', $memoire))
             ->assertOk()
-            ->assertDontSee('Paiement de démonstration');
+            ->assertDontSee('Paiement de test (sans frais)');
 
         config(['services.fedapay.demo' => true]);
         $this->get(route('public.catalogue.show', $memoire))
             ->assertOk()
-            ->assertSee('Paiement de démonstration')
+            ->assertSee('Paiement de test (sans frais)')
             ->assertSee(route('public.paiement.demo', $memoire), false);
     }
 

@@ -54,7 +54,7 @@ function initializeReader(root) {
                 (event) => {
                     event.preventDefault();
                     event.clipboardData?.setData('text/plain', '');
-                    avertir('Copie désactivée : ce mémoire est protégé par un filigrane.');
+                    avertir('Copie désactivée : ce mémoire est protégé.');
                 },
                 true
             );

@@ -213,3 +213,40 @@ FEDAPAY_FORCER_LIEN=true   # toujours utiliser la page hébergée (sans tester l
 Note : la page hébergée est protégée par Cloudflare (« Vérification de sécurité en cours ») ; ce contrôle
 se résout seul dans un navigateur normal, mais bloque les navigateurs automatisés — la dernière étape
 du paiement doit donc être faite à la main.
+
+## 13. Changer les clés API FedaPay (rotation)
+
+Les clés se créent dans l'espace marchand FedaPay : **app.fedapay.me → Développeurs → Clés API**
+(choisir Sandbox pour tester, Live pour encaisser réellement). Il faut trois valeurs :
+
+| Variable `.env` | Rôle | Visible où |
+|---|---|---|
+| `FEDAPAY_PUBLIC_KEY` | widget de paiement (navigateur) | `pk_sandbox_…` ou `pk_live_…` |
+| `FEDAPAY_SECRET` | création et vérification des transactions (serveur) | **jamais** dans le navigateur |
+| `FEDAPAY_SANDBOX` | `true` en test, `false` en production | — |
+
+Procédure :
+
+```
+1. remplacer les deux clés dans .env
+2. php artisan config:clear
+3. php artisan fedapay:diagnostic
+4. php artisan cache:clear        # la disponibilité de la page de paiement y est mémorisée 5 min
+```
+
+La commande de diagnostic dit précisément ce qui ne va pas :
+
+- `FEDAPAY_PUBLIC_KEY ne ressemble pas a une cle sandbox` → clé Live alors que `FEDAPAY_SANDBOX=true` ;
+- `FedaPay refuse la cle secrete (HTTP 401/403)` → clé révoquée, mal copiée, ou issue d'un autre compte ;
+- `page de paiement injoignable` → incident FedaPay, indépendant de l'application (le bouton bascule alors
+  automatiquement sur la page de paiement hébergée).
+
+Ne jamais committer `.env` (déjà dans `.gitignore`). `.env.example` ne contient que des valeurs vides.
+
+### Journal de la rotation du 18/12
+
+- Anciennes clés : refusées par FedaPay (`HTTP 401` à la création de transaction) — d'où l'impossibilité totale de payer.
+- Nouvelles clés sandbox : **acceptées**, transaction de test `#563665` créée et relue (`pending`, 500 XOF, `memoire_id` = 1).
+- Page de paiement intégrée `sandbox-checkout.fedapay.com` : toujours injoignable côté FedaPay.
+  L'application bascule donc automatiquement sur la page hébergée `sandbox-process.fedapay.com`,
+  dont le lien est généré avec les nouvelles clés (vérifié : la redirection aboutit).
